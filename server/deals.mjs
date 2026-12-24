@@ -1,8 +1,9 @@
 // Продажи: сделки (бронь → продажа / отмена), платежи, график рассрочки, отчёты.
 // Правило: пока у квартиры есть действующая сделка, её статус и цену меняет только сделка.
+import { addColumn } from './team.mjs';
+
 const DAY = 86400_000;
 const TZ = 5 * 3600_000; // Узбекистан, UTC+5, без летнего времени
-const STAGES = { reserved: 'Бронь', sold: 'Продажа', cancelled: 'Отменена' };
 
 const bad = (msg, code = 400) => Object.assign(new Error(msg), { code });
 const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().startsWith(s);
@@ -37,7 +38,7 @@ export function schedule(price, down, months, start) {
   return rows;
 }
 
-export function setupDeals({ db, route, send, readJson }) {
+export function setupDeals({ db, route, send, readJson, team, catalog }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS deals (
       id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, apartment_id TEXT NOT NULL, lead_id INTEGER,
@@ -55,6 +56,11 @@ export function setupDeals({ db, route, send, readJson }) {
     CREATE TABLE IF NOT EXISTS deal_log (id INTEGER PRIMARY KEY AUTOINCREMENT, deal_id INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL);
   `);
 
+  addColumn(db, 'deals', 'user_id', 'INTEGER');
+  addColumn(db, 'deals', 'finish', 'TEXT');
+  addColumn(db, 'deals', 'finish_price', 'INTEGER NOT NULL DEFAULT 0'); // входит в list_price и в цену сделки
+
+  const isManager = (p) => p.user?.role === 'manager'; // менеджер видит только свои сделки
   const today = () => dayOf(Date.now());
   const log = (id, t) => db.prepare('INSERT INTO deal_log (deal_id, at, text) VALUES (?, ?, ?)').run(id, Date.now(), t);
   const getApt = (slug, id) => db.prepare('SELECT * FROM apartments WHERE project = ? AND id = ?').get(slug, id);
@@ -62,9 +68,9 @@ export function setupDeals({ db, route, send, readJson }) {
     db.prepare('UPDATE apartments SET status = ?, price = ?, updated_at = ? WHERE project = ? AND id = ?').run(status, price, Date.now(), slug, id);
   const activeDeal = (slug, aptId) =>
     db.prepare("SELECT * FROM deals WHERE project = ? AND apartment_id = ? AND stage != 'cancelled'").get(slug, aptId);
-  const getDeal = (slug, id) => {
-    const d = db.prepare('SELECT * FROM deals WHERE project = ? AND id = ?').get(slug, Number(id));
-    if (!d) throw bad('Сделка не найдена', 404);
+  const getDeal = (p, id) => {
+    const d = db.prepare('SELECT * FROM deals WHERE project = ? AND id = ?').get(p.slug, Number(id));
+    if (!d || (isManager(p) && d.user_id !== p.user.id)) throw bad('Сделка не найдена', 404);
     return d;
   };
   const paidOf = (id) => db.prepare('SELECT COALESCE(SUM(amount), 0) AS n FROM payments WHERE deal_id = ? AND voided = 0').get(id).n;
@@ -107,13 +113,14 @@ export function setupDeals({ db, route, send, readJson }) {
   }
 
   route('GET', '/api/admin/deals', (req, res, _, p) =>
-    send(res, 200, db.prepare('SELECT * FROM deals WHERE project = ? ORDER BY id DESC').all(p.slug).map(view)), { auth: true });
+    send(res, 200, db.prepare('SELECT * FROM deals WHERE project = ? ORDER BY id DESC').all(p.slug)
+      .filter((d) => !isManager(p) || d.user_id === p.user.id).map(view)), { auth: true });
 
-  route('GET', '/api/admin/deals/(\\d+)', (req, res, [id], p) => send(res, 200, full(getDeal(p.slug, id))), { auth: true });
+  route('GET', '/api/admin/deals/(\\d+)', (req, res, [id], p) => send(res, 200, full(getDeal(p, id))), { auth: true });
 
   route('POST', '/api/admin/deals', async (req, res, _, p) => {
     const b = await readJson(req);
-    const buyer = text(b.buyer, 120), phone = text(b.phone, 30), manager = text(b.manager, 80);
+    const buyer = text(b.buyer, 120), phone = text(b.phone, 30), manager = isManager(p) ? p.user.name : text(b.manager, 80);
     if (buyer.length < 2) throw bad('Укажите покупателя');
     if (!/^[+\d][\d\s()-]{6,}$/.test(phone)) throw bad('Проверьте номер телефона');
     if (manager.length < 2) throw bad('Укажите менеджера');
@@ -127,6 +134,7 @@ export function setupDeals({ db, route, send, readJson }) {
       if (!apt) throw bad('Квартира не найдена', 404);
       if (activeDeal(p.slug, apt.id)) throw bad('По этой квартире уже есть сделка', 409);
       if (apt.status === 'sold') throw bad('Квартира уже отмечена проданной. Сначала сделайте её свободной.', 409);
+      const finish = catalog.finishFor(p.slug, b.finish, apt.area);
       let leadId = null;
       if (b.lead_id) {
         const lead = db.prepare('SELECT id FROM leads WHERE id = ? AND project = ?').get(Number(b.lead_id), p.slug);
@@ -135,22 +143,23 @@ export function setupDeals({ db, route, send, readJson }) {
         db.prepare("UPDATE leads SET status = 'done' WHERE id = ?").run(leadId);
       }
       const r = db.prepare(`INSERT INTO deals (project, apartment_id, lead_id, rooms, area, buyer, phone, manager, list_price, price, stage,
-          reserved_until, down, months, note, created_at, sold_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(p.slug, apt.id, leadId, apt.rooms, apt.area, buyer, phone, manager, apt.price, price, b.stage, until, down, months,
-          text(b.note, 500) || null, Date.now(), b.stage === 'sold' ? today() : null);
+          reserved_until, down, months, note, created_at, sold_day, user_id, finish, finish_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(p.slug, apt.id, leadId, apt.rooms, apt.area, buyer, phone, manager, apt.price + (finish?.price || 0), price, b.stage, until, down, months,
+          text(b.note, 500) || null, Date.now(), b.stage === 'sold' ? today() : null,
+          isManager(p) ? p.user.id : team.findByName(p.slug, manager), finish?.name ?? null, finish?.price ?? 0);
       const dealId = Number(r.lastInsertRowid);
       setApt(p.slug, apt.id, b.stage, price);
       log(dealId, b.stage === 'sold' ? `Продажа оформлена, цена ${price}` : `Бронь до ${until}, цена ${price}`);
       return dealId;
     });
-    send(res, 201, full(getDeal(p.slug, id)));
+    send(res, 201, full(getDeal(p, id)));
   }, { auth: true });
 
   // действия: sell (бронь → продажа), extend (продлить бронь), cancel (отменить, квартира снова свободна)
   route('POST', '/api/admin/deals/(\\d+)/(sell|extend|cancel)', async (req, res, [id, action], p) => {
     const b = await readJson(req);
     tx(() => {
-      const d = getDeal(p.slug, id);
+      const d = getDeal(p, id);
       if (d.stage === 'cancelled') throw bad('Сделка уже отменена', 409);
       if (action !== 'cancel' && d.stage !== 'reserved') throw bad('Это уже продажа', 409);
       if (action === 'sell') {
@@ -163,14 +172,15 @@ export function setupDeals({ db, route, send, readJson }) {
         db.prepare('UPDATE deals SET reserved_until = ? WHERE id = ?').run(until, d.id);
         log(d.id, `Бронь продлена до ${until}`);
       } else {
+        if (d.stage === 'sold' && isManager(p)) throw bad('Отменить продажу может только директор', 403);
         const reason = text(b.reason, 300);
         if (reason.length < 3) throw bad('Напишите причину отмены');
         db.prepare("UPDATE deals SET stage = 'cancelled', cancelled_day = ? WHERE id = ?").run(today(), d.id);
-        setApt(p.slug, d.apartment_id, 'free', d.list_price);
+        setApt(p.slug, d.apartment_id, 'free', d.list_price - d.finish_price);
         log(d.id, `Отменена: ${reason}`);
       }
     });
-    send(res, 200, full(getDeal(p.slug, id)));
+    send(res, 200, full(getDeal(p, id)));
   }, { auth: true });
 
   route('POST', '/api/admin/deals/(\\d+)/payments', async (req, res, [id], p) => {
@@ -179,28 +189,28 @@ export function setupDeals({ db, route, send, readJson }) {
     const day = parseDay(b.day, 'день платежа');
     if (day > today()) throw bad('Дата платежа ещё не наступила');
     tx(() => {
-      const d = getDeal(p.slug, id);
+      const d = getDeal(p, id);
       if (d.stage === 'cancelled') throw bad('Сделка отменена', 409);
       if (paidOf(d.id) + amount > d.price) throw bad(`Платёж больше остатка: осталось ${d.price - paidOf(d.id)}`);
       db.prepare('INSERT INTO payments (project, deal_id, amount, day, note, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .run(p.slug, d.id, amount, day, text(b.note, 200) || null, Date.now());
       log(d.id, `Платёж ${amount} за ${day}`);
     });
-    send(res, 201, full(getDeal(p.slug, id)));
+    send(res, 201, full(getDeal(p, id)));
   }, { auth: true });
 
   // ошибочный платёж не удаляем, а помечаем отменённым: история остаётся
   route('POST', '/api/admin/deals/(\\d+)/payments/(\\d+)/void', async (req, res, [id, payId], p) => {
     await readJson(req);
     tx(() => {
-      const d = getDeal(p.slug, id);
+      const d = getDeal(p, id);
       const pay = db.prepare('SELECT * FROM payments WHERE id = ? AND deal_id = ? AND voided = 0').get(Number(payId), d.id);
       if (!pay) throw bad('Платёж не найден', 404);
       db.prepare('UPDATE payments SET voided = 1 WHERE id = ?').run(pay.id);
       log(d.id, `Платёж ${pay.amount} за ${pay.day} отменён как ошибочный`);
     });
-    send(res, 200, full(getDeal(p.slug, id)));
-  }, { auth: true });
+    send(res, 200, full(getDeal(p, id)));
+  }, { auth: true, director: true });
 
   // ---------- отчёт ----------
   function range(url) {
@@ -239,7 +249,7 @@ export function setupDeals({ db, route, send, readJson }) {
       byManager: group('manager'), byRooms: group('rooms'), deals: sold,
     };
   }
-  route('GET', '/api/admin/report', (req, res, _, p) => { const { from, to } = range(req.url); send(res, 200, report(p.slug, from, to)); }, { auth: true });
+  route('GET', '/api/admin/report', (req, res, _, p) => { const { from, to } = range(req.url); send(res, 200, report(p.slug, from, to)); }, { auth: true, director: true });
 
   route('GET', '/api/admin/report\\.csv', (req, res, _, p) => {
     const { from, to } = range(req.url);
@@ -254,7 +264,22 @@ export function setupDeals({ db, route, send, readJson }) {
     }
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="sales-${p.slug}-${from}-${to}.csv"` });
     res.end('\uFEFF' + rows.map((r) => r.map(cell).join(';')).join('\r\n'));
-  }, { auth: true });
+  }, { auth: true, director: true });
 
-  return { activeDeal, STAGES };
+  // что важно сегодня: для напоминаний
+  function digest(slug) {
+    const now = today(), soon = dayOf(Date.now() + 3 * DAY), tomorrow = dayOf(Date.now() + DAY);
+    const list = db.prepare("SELECT * FROM deals WHERE project = ? AND stage != 'cancelled' ORDER BY id").all(slug).map((d) => full(d));
+    const upcoming = [];
+    for (const d of list) {
+      const next = d.stage === 'sold' && d.plan.find((r) => r.paid < r.amount && r.due >= now && r.due <= soon);
+      if (next) upcoming.push({ ...d, next: { due: next.due, amount: next.amount - next.paid } });
+    }
+    return {
+      expired: list.filter((d) => d.expired), overdue: list.filter((d) => d.overdue > 0), upcoming,
+      ending: list.filter((d) => d.stage === 'reserved' && d.reserved_until >= now && d.reserved_until <= tomorrow),
+    };
+  }
+
+  return { activeDeal, digest };
 }

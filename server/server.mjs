@@ -10,6 +10,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { generateApartments } from '../web/shared/apartments.mjs';
 import { setupDeals } from './deals.mjs';
+import { setupTeam, setupReminders, addColumn } from './team.mjs';
+import { setupCatalog } from './catalog.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env необязателен */ }
@@ -125,9 +127,11 @@ async function notifyLead(project, leadId) {
   const lines = [
     `🔑 <b>Новая заявка — ${esc(project.name)}</b>`,
     apt ? `Квартира <b>${esc(apt.id)}</b> · ${apt.rooms} к. · ${apt.area} м² · ${esc(tower?.name || apt.tower)}, ${apt.floor} эт.` : null,
+    lead.finish ? `Отделка: ${esc(lead.finish)}` : null,
     lead.price ? `Цена: <b>${fmtMoney(cfg.currency || '$', lead.price)}</b>` : null,
     `Имя: ${esc(lead.name)}`,
     `Телефон: ${esc(lead.phone)}`,
+    lead.manager ? `Менеджер: ${esc(lead.manager)}` : null,
     '',
     `<a href="${esc(PUBLIC_URL)}/admin/?p=${project.slug}">Открыть заявки в Kalit</a>`,
   ].filter((l) => l !== null);
@@ -146,10 +150,10 @@ function send(res, code, data, headers = {}) {
   res.writeHead(code, { 'Content-Type': typeof data === 'string' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', ...headers });
   res.end(body);
 }
-async function readJson(req) {
+async function readJson(req, max = 20_000) {
   if (!(req.headers['content-type'] || '').includes('application/json')) throw Object.assign(new Error('Нужен JSON'), { code: 415 });
   let size = 0; const chunks = [];
-  for await (const c of req) { size += c.length; if (size > 20_000) throw Object.assign(new Error('Слишком большой запрос'), { code: 413 }); chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > max) throw Object.assign(new Error('Слишком большой запрос'), { code: 413 }); chunks.push(c); }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
   catch { throw Object.assign(new Error('Неверный JSON'), { code: 400 }); }
 }
@@ -176,7 +180,10 @@ function session(req) {
   if (!tok) return null;
   const s = db.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(sha(tok));
   if (!s || s.expires < Date.now()) return null;
-  return getProject(s.project);
+  const p = getProject(s.project);
+  if (!p || !s.user_id) return p; // общий пароль проекта = директор
+  const user = team.userOf(s.user_id);
+  return user ? { ...p, user } : null;
 }
 function sessionCookie(token, maxAge) {
   return `adm=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE_COOKIE ? '; Secure' : ''}`;
@@ -185,7 +192,7 @@ function sessionCookie(token, maxAge) {
 // ---------- статика ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8' };
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8' };
 function serveStatic(req, res, urlPath) {
   let rel = decodeURIComponent(urlPath);
   if (rel.endsWith('/')) rel += 'index.html';
@@ -254,16 +261,20 @@ function proxyUnreal(req, res, url) {
 const routes = [];
 const route = (method, pattern, handler, opts = {}) => routes.push({ method, re: new RegExp('^' + pattern + '$'), handler, ...opts });
 
-const deals = setupDeals({ db, route, send, readJson });
+const team = setupTeam({ db, route, send, readJson, limited, ipOf, hashPassword, checkPassword, getProject, publicUrl: PUBLIC_URL });
+const catalog = setupCatalog({ db, route, send, readJson, limited, ipOf, dataDir: DATA });
+const deals = setupDeals({ db, route, send, readJson, team, catalog });
+setupReminders({ db, route, send, readJson, digest: deals.digest, tg, esc, publicUrl: PUBLIC_URL });
+addColumn(db, 'leads', 'manager', 'TEXT'); // чей покупатель, если пришёл по личной ссылке
 
 // публичное: данные ЖК для 3D-сайта
 route('GET', '/api/projects/([a-z0-9-]+)', (req, res, [slug]) => {
   const p = getProject(slug);
   if (!p) return send(res, 404, { error: 'Проект не найден' });
   const config = JSON.parse(p.config);
-  delete config.statusOverrides;
+  delete config.statusOverrides; delete config.apartments; delete config.exclude;
   config.unrealAvailable = !!UE && !!config.unreal;
-  send(res, 200, { slug, config, apartments: listApartments(slug).map(({ updated_at, ...a }) => a) }, { 'Cache-Control': 'no-store' });
+  send(res, 200, { slug, config, finishes: catalog.finishes(slug), progress: catalog.progress(slug), apartments: listApartments(slug).map(({ updated_at, ...a }) => a) }, { 'Cache-Control': 'no-store' });
 });
 
 // публичное: заявка с сайта
@@ -276,15 +287,20 @@ route('POST', '/api/projects/([a-z0-9-]+)/leads', async (req, res, [slug]) => {
   const phone = String(b.phone || '').trim().slice(0, 30);
   if (name.length < 2) return send(res, 400, { error: 'Укажите имя' });
   if (!/^[+\d][\d\s()-]{6,}$/.test(phone)) return send(res, 400, { error: 'Проверьте номер телефона' });
-  let aptId = null, price = null;
+  let aptId = null, price = null, finish = null;
   if (b.apartment) {
-    const apt = db.prepare('SELECT id, price, status FROM apartments WHERE project = ? AND id = ?').get(slug, String(b.apartment));
+    const apt = db.prepare('SELECT id, price, area, status FROM apartments WHERE project = ? AND id = ?').get(slug, String(b.apartment));
     if (!apt) return send(res, 400, { error: 'Квартира не найдена' });
     if (apt.status === 'sold') return send(res, 409, { error: 'Квартира уже продана' });
     aptId = apt.id; price = apt.price;
+    const f = catalog.finishFor(slug, b.finish, apt.area);
+    if (f) { finish = f.name; price += f.price; }
   }
-  const r = db.prepare('INSERT INTO leads (project, apartment_id, name, phone, price, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(slug, aptId, name, phone, price, Date.now());
+  const link = team.linkByToken(slug, b.k);
+  const r = db.prepare('INSERT INTO leads (project, apartment_id, name, phone, price, manager, finish, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(slug, aptId, name, phone, price, link?.manager ?? null, finish, Date.now());
+  catalog.stat(slug, b.s, 'lead', aptId);
+  if (link && aptId) team.addEvent(link, 'lead', aptId);
   notifyLead(p, Number(r.lastInsertRowid)); // не ждём Telegram — посетителю отвечаем сразу
   send(res, 201, { ok: true });
 });
@@ -315,10 +331,12 @@ route('POST', '/api/admin/login', async (req, res) => {
   if (limited('login:' + ipOf(req), 10, 15 * 60_000)) return send(res, 429, { error: 'Слишком много попыток, подождите 15 минут' });
   const b = await readJson(req);
   const p = getProject(String(b.project || ''));
-  if (!p || !checkPassword(String(b.password || ''), p.admin_hash)) return send(res, 401, { error: 'Неверный проект или пароль' });
+  const login = String(b.login || '').trim().toLowerCase();
+  const user = p && login ? team.login(p.slug, login, String(b.password || '')) : null;
+  if (!p || (login ? !user : !checkPassword(String(b.password || ''), p.admin_hash))) return send(res, 401, { error: 'Неверный проект, логин или пароль' });
   const token = crypto.randomBytes(32).toString('base64url');
   db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
-  db.prepare('INSERT INTO sessions (token_hash, project, expires) VALUES (?, ?, ?)').run(sha(token), p.slug, Date.now() + SESSION_DAYS * 86400_000);
+  db.prepare('INSERT INTO sessions (token_hash, project, expires, user_id) VALUES (?, ?, ?, ?)').run(sha(token), p.slug, Date.now() + SESSION_DAYS * 86400_000, user?.id ?? null);
   send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(token, SESSION_DAYS * 86400) });
 });
 route('POST', '/api/admin/logout', (req, res) => {
@@ -332,6 +350,7 @@ route('GET', '/api/admin/me', (req, res, _, p) => {
   const newLeads = db.prepare("SELECT COUNT(*) AS n FROM leads WHERE project = ? AND status = 'new'").get(p.slug).n;
   send(res, 200, {
     slug: p.slug, name: p.name, config: JSON.parse(p.config), newLeads, publicUrl: PUBLIC_URL,
+    user: { name: p.user?.name || '', role: p.user?.role || 'director' }, managers: team.names(p.slug),
     telegram: { botConfigured: !!TG_TOKEN, botUsername: botInfo?.username || null, chatId: p.tg_chat_id, chatTitle: p.tg_chat_title },
   });
 }, { auth: true });
@@ -349,7 +368,7 @@ route('PATCH', '/api/admin/apartments/([A-Za-z0-9-]+)', async (req, res, [id], p
   if ((status !== apt.status || price !== apt.price) && deals.activeDeal(p.slug, id)) return send(res, 409, { error: 'По квартире есть сделка: статус и цену меняйте в разделе «Продажи»' });
   db.prepare('UPDATE apartments SET status = ?, price = ?, updated_at = ? WHERE project = ? AND id = ?').run(status, price, Date.now(), p.slug, id);
   send(res, 200, db.prepare('SELECT * FROM apartments WHERE project = ? AND id = ?').get(p.slug, id));
-}, { auth: true });
+}, { auth: true, director: true });
 
 route('GET', '/api/admin/leads', (req, res, _, p) =>
   send(res, 200, db.prepare('SELECT * FROM leads WHERE project = ? ORDER BY id DESC LIMIT 1000').all(p.slug)), { auth: true });
@@ -373,7 +392,7 @@ route('GET', '/api/admin/leads\\.csv', (req, res, _, p) => {
   for (const l of rows) lines.push([new Date(l.created_at).toLocaleString('ru-RU'), l.apartment_id, l.name, l.phone, l.price, l.status].map(cell).join(';'));
   res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="leads-${p.slug}.csv"` });
   res.end('﻿' + lines.join('\r\n'));
-}, { auth: true });
+}, { auth: true, director: true });
 
 // Telegram: найти чаты, где боту написали /start или куда его добавили
 route('GET', '/api/admin/telegram/chats', async (req, res) => {
@@ -384,7 +403,7 @@ route('GET', '/api/admin/telegram/chats', async (req, res) => {
     if (c) chats.set(c.id, { id: String(c.id), type: c.type, title: c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') + (c.username ? ` (@${c.username})` : '') });
   }
   send(res, 200, [...chats.values()]);
-}, { auth: true });
+}, { auth: true, director: true });
 
 route('POST', '/api/admin/telegram', async (req, res, _, p) => {
   const b = await readJson(req);
@@ -392,16 +411,17 @@ route('POST', '/api/admin/telegram', async (req, res, _, p) => {
   if (chatId !== null && !/^-?\d{3,20}$/.test(chatId)) return send(res, 400, { error: 'Неверный chat ID' });
   db.prepare('UPDATE projects SET tg_chat_id = ?, tg_chat_title = ? WHERE slug = ?').run(chatId, chatId ? String(b.title || '').slice(0, 120) : null, p.slug);
   send(res, 200, { ok: true });
-}, { auth: true });
+}, { auth: true, director: true });
 
 route('POST', '/api/admin/telegram/test', async (req, res, _, p) => {
   if (!p.tg_chat_id) return send(res, 400, { error: 'Сначала выберите чат' });
   await tg('sendMessage', { chat_id: p.tg_chat_id, text: `✅ Kalit подключён к «${p.name}». Сюда будут приходить заявки с 3D-сайта.` });
   send(res, 200, { ok: true });
-}, { auth: true });
+}, { auth: true, director: true });
 
 route('POST', '/api/admin/password', async (req, res, _, p) => {
   const b = await readJson(req);
+  if (p.user) { team.changeOwn(p.user.id, b.current, b.next); return send(res, 200, { ok: true }); }
   if (!checkPassword(String(b.current || ''), p.admin_hash)) return send(res, 400, { error: 'Текущий пароль неверный' });
   const next = String(b.next || '');
   if (next.length < 8) return send(res, 400, { error: 'Новый пароль — минимум 8 символов' });
@@ -420,6 +440,7 @@ const server = http.createServer(async (req, res) => {
         if (!m) continue;
         let p = null;
         if (r.auth) { p = session(req); if (!p) return send(res, 401, { error: 'Нужно войти' }); }
+        if (r.director && p.user?.role === 'manager') return send(res, 403, { error: 'Это доступно только директору' });
         return await r.handler(req, res, m.slice(1), p);
       }
       return send(res, 404, { error: 'Нет такого API' });
@@ -427,6 +448,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     if (url.pathname === '/admin') { res.writeHead(301, { Location: '/admin/' + url.search }); return res.end(); }
     if (url.pathname === '/' || url.pathname === '/index.html') return serveShowroom(req, res, url);
+    if (url.pathname.startsWith('/media/')) return catalog.serveMedia(res, url.pathname);
     if (url.pathname === '/manifest.webmanifest') return serveManifest(res, url);
     if (url.pathname === '/ue' || url.pathname.startsWith('/ue/')) return proxyUnreal(req, res, url);
     serveStatic(req, res, url.pathname);

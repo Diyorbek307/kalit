@@ -84,9 +84,7 @@
           "d": 7
         }
       ],
-      "model": "models/block-a.glb",
-      "modelRotation": 0,
-      "modelTopTrim": 0.06
+      "model": "models/kalit/house.json#A"
     },
     {
       "id": "B",
@@ -142,9 +140,7 @@
           "d": 7
         }
       ],
-      "model": "models/block-b.glb",
-      "modelRotation": 0,
-      "modelTopTrim": 0.06
+      "model": "models/kalit/house.json#B"
     },
     {
       "id": "C",
@@ -200,30 +196,11 @@
           "d": 7
         }
       ],
-      "model": "models/block-c.glb",
-      "modelRotation": 0,
-      "modelTopTrim": 0.06
+      "model": "models/kalit/house.json#C"
     }
   ],
   "statusOverrides": {},
-  "credits": [
-    {
-      "text": "Блок A: saeedakbari, Sketchfab",
-      "license": "CC BY 4.0",
-      "url": "https://sketchfab.com/3d-models/residential-complex-modern-apartment-building-19ad467634dc419a9e4da3d27a3a3be6"
-    },
-    {
-      "text": "Блок B: saeedakbari, Sketchfab",
-      "license": "CC BY 4.0",
-      "url": "https://sketchfab.com/3d-models/residential-complex-modern-apartment-building-a5d20ec6cb3b4e02b4e55ecf89cf2145"
-    },
-    {
-      "text": "Блок C: saeedakbari, Sketchfab",
-      "license": "CC BY 4.0",
-      "url": "https://sketchfab.com/3d-models/residential-complex-modern-apartment-building-5f8d0f79b88e4bafb2ac1ce1c89691d1"
-    }
-  ],
-  "unreal": {
-    "note": "стрим включается, когда в .env задан UE_SIGNALLING"
-  }
+  "credits": [],
+  "walk": "/walk/",
+  "photo": "/photo/"
 }

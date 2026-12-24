@@ -10,7 +10,8 @@ marketing/
 assets-inbox/*
 !assets-inbox/CREDITS.md
 models-src/
-web/models/
+web/models/*
+!web/models/kalit/
 web/textures/
 unreal/backup/
 # тяжёлое и черновое

@@ -1,4 +1,5 @@
-import { setupSales } from './sales.js';
+import { setupSales, onSubmit } from './sales.js';
+import { setupMore } from './more.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,8 +36,14 @@ function toast(text) {
 const sales = setupSales({
   api, esc, money, toast,
   state: { me: () => me, apts: () => apts },
-  refresh: async () => { apts = await api('/apartments'); renderChess(); await loadLeads(); },
+  refresh: async () => { apts = await api('/apartments'); renderChess(); await loadLeads(); if (!$('tab-home').classList.contains('hidden')) more.home(); },
 });
+const more = setupMore({
+  api, esc, money, toast, sales, formSubmit: onSubmit, go: (tab) => openTab(tab),
+  state: { me: () => me, apts: () => apts },
+  refresh: async () => { apts = await api('/apartments'); renderChess(); },
+});
+const isBoss = () => me?.user.role === 'director';
 
 // ---------- вход ----------
 function showLogin() {
@@ -51,7 +58,7 @@ $('loginForm').onsubmit = async (e) => {
   const fd = new FormData(e.target);
   $('loginErr').textContent = '';
   try {
-    await api('/login', { method: 'POST', body: { project: fd.get('project').trim(), password: fd.get('password') } });
+    await api('/login', { method: 'POST', body: { project: fd.get('project').trim(), login: fd.get('login').trim(), password: fd.get('password') } });
     e.target.password.value = '';
     await start();
   } catch (err) { $('loginErr').textContent = err.message; }
@@ -59,16 +66,18 @@ $('loginForm').onsubmit = async (e) => {
 $('logout').onclick = async () => { await api('/logout', { method: 'POST' }).catch(() => {}); showLogin(); };
 
 // ---------- вкладки ----------
-$('tabs').onclick = (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  $('tabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'tab-' + b.dataset.tab));
+function openTab(tab) {
+  $('tabs').querySelectorAll('button').forEach((x) => { const on = x.dataset.tab === tab; x.classList.toggle('on', on); if (on) { x.setAttribute('aria-current', 'page'); x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else x.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'tab-' + tab));
   $('drawer').classList.add('hidden');
-  if (b.dataset.tab === 'leads') loadLeads();
-  if (b.dataset.tab === 'sales') sales.load();
-  if (b.dataset.tab === 'report') sales.openReport();
-  if (b.dataset.tab === 'settings') renderTelegram();
-};
+  window.scrollTo(0, 0);
+  if (tab === 'leads') loadLeads();
+  if (tab === 'sales') sales.load();
+  if (tab === 'report') sales.openReport();
+  if (tab === 'settings') { if (isBoss()) renderTelegram(); more.settings(); }
+  if (['home', 'links', 'analytics', 'object'].includes(tab)) more[tab]();
+}
+$('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
 
 // ---------- шахматка ----------
 function renderSummary() {
@@ -79,7 +88,7 @@ function renderSummary() {
     `<div><b style="color:var(--free)">${c.free}</b><span>свободно</span></div>` +
     `<div><b style="color:var(--reserved)">${c.reserved}</b><span>в брони</span></div>` +
     `<div><b style="color:var(--sold)">${c.sold}</b><span>продано</span></div>` +
-    `<div><b>${Math.round((c.sold / apts.length) * 100)}%</b><span>распродано</span></div>` +
+    `<div><b>${Math.round((c.sold / (apts.length || 1)) * 100)}%</b><span>распродано</span></div>` +
     `<div><b>${money(soldSum)}</b><span>сумма продаж</span></div>`;
 }
 
@@ -135,6 +144,8 @@ function openDrawer(a) {
   $('dOffer').classList.toggle('hidden', a.status === 'sold');
   $('dOffer').onclick = () => sales.offer(a);
   updatePick();
+  for (const el of [$('dStatus'), $('dSave')]) el.classList.toggle('hidden', !isBoss()); // статус и цену меняет директор, менеджер работает через сделку
+  $('dPrice').disabled = !isBoss();
   $('drawer').classList.remove('hidden');
   document.querySelectorAll('.cell.sel').forEach((c) => c.classList.remove('sel'));
   document.querySelector(`.cell[data-id="${a.id}"]`)?.classList.add('sel');
@@ -173,8 +184,8 @@ function renderLeads() {
     const opts = Object.entries(LEAD_RU).map(([k, v]) => `<option value="${k}"${k === l.status ? ' selected' : ''}>${v}</option>`).join('');
     return `<tr class="${l.status === 'new' ? 'is-new' : ''}">
       <td>${esc(new Date(l.created_at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }))}</td>
-      <td>${esc(l.apartment_id || '—')}</td>
-      <td>${esc(l.name)}</td>
+      <td>${esc(l.apartment_id || '—')}${l.finish ? `<div class="muted small">${esc(l.finish)}</div>` : ''}</td>
+      <td>${esc(l.name)}${l.manager ? `<div class="muted small">по ссылке, ${esc(l.manager)}</div>` : ''}</td>
       <td><a href="tel:${esc(l.phone.replace(/[^\d+]/g, ''))}">${esc(l.phone)}</a></td>
       <td>${l.price ? money(l.price) : '—'}</td>
       <td><select data-id="${l.id}">${opts}</select></td>
@@ -278,6 +289,9 @@ async function start() {
   $('login').classList.add('hidden');
   $('app').classList.remove('hidden');
   $('pName').textContent = me.name;
+  $('whoami').textContent = me.user.name || 'Директор';
+  $('managers').innerHTML = me.managers.map((m) => `<option value="${esc(m)}">`).join('');
+  document.querySelectorAll('[data-boss]').forEach((el) => el.classList.toggle('hidden', !isBoss()));
   const url = `${me.publicUrl}/?p=${me.slug}`;
   $('pLink').href = url;
   $('shareUrl').value = url;
@@ -285,6 +299,7 @@ async function start() {
   await sales.load();
   renderChess();
   loadLeads();
+  openTab('home');
 }
 
 // новые заявки — проверяем раз в 20 секунд
