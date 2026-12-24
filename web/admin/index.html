@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Kalit — админка</title>
+  <link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- вход -->
+  <section class="login hidden" id="login">
+    <form class="login-card" id="loginForm">
+      <img class="login-logo" src="/brand/logo.svg" alt="Kalit">
+      <h1>Админка застройщика</h1>
+      <p class="muted">Управление квартирами и заявками</p>
+      <label>Проект<input name="project" id="loginProject" required autocomplete="username"></label>
+      <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary" type="submit">Войти</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </section>
+
+  <!-- приложение -->
+  <section class="app hidden" id="app">
+    <header class="top">
+      <img class="top-mark" src="/brand/mark.svg" alt="Kalit">
+      <div>
+        <div class="title" id="pName"></div>
+        <a class="muted small" id="pLink" target="_blank" rel="noopener">Открыть 3D-сайт ↗</a>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="chess" class="on">Шахматка</button>
+        <button data-tab="leads">Заявки <span class="pill hidden" id="leadsBadge"></span></button>
+        <button data-tab="settings">Настройки</button>
+      </nav>
+      <button class="ghost" id="logout">Выйти</button>
+    </header>
+
+    <main>
+      <!-- шахматка -->
+      <div class="tab" id="tab-chess">
+        <div class="summary" id="summary"></div>
+        <div class="towers" id="towers"></div>
+      </div>
+
+      <!-- заявки -->
+      <div class="tab hidden" id="tab-leads">
+        <div class="bar">
+          <div class="seg" id="leadFilter">
+            <button data-f="all" class="on">Все</button>
+            <button data-f="new">Новые</button>
+            <button data-f="in_work">В работе</button>
+            <button data-f="done">Сделка</button>
+            <button data-f="rejected">Отказ</button>
+          </div>
+          <a class="ghost" href="/api/admin/leads.csv" id="csv">Скачать Excel (CSV)</a>
+        </div>
+        <div class="table-wrap">
+          <table class="leads">
+            <thead><tr><th>Дата</th><th>Квартира</th><th>Имя</th><th>Телефон</th><th>Цена</th><th>Статус</th><th title="Отправлено в Telegram">TG</th></tr></thead>
+            <tbody id="leadsBody"></tbody>
+          </table>
+          <div class="empty hidden" id="leadsEmpty">Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» на 3D-сайте.</div>
+        </div>
+      </div>
+
+      <!-- настройки -->
+      <div class="tab hidden" id="tab-settings">
+        <div class="card">
+          <h2>Telegram-уведомления</h2>
+          <div id="tgBody"></div>
+        </div>
+        <div class="card">
+          <h2>Ссылка на 3D-сайт</h2>
+          <p class="muted">Отправляйте покупателям в Telegram, ставьте на сайт или в Instagram.</p>
+          <div class="copy-row"><input readonly id="shareUrl"><button class="ghost" id="copyUrl">Копировать</button></div>
+        </div>
+        <div class="card">
+          <h2>Сменить пароль</h2>
+          <form class="pw" id="pwForm">
+            <input type="password" name="current" placeholder="Текущий пароль" required autocomplete="current-password">
+            <input type="password" name="next" placeholder="Новый пароль (от 8 символов)" required minlength="8" autocomplete="new-password">
+            <button class="primary" type="submit">Сохранить</button>
+            <span class="msg" id="pwMsg"></span>
+          </form>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- редактор квартиры -->
+  <div class="drawer hidden" id="drawer">
+    <button class="close" id="drawerClose" aria-label="Закрыть">✕</button>
+    <div class="d-title" id="dTitle"></div>
+    <div class="muted" id="dSub"></div>
+    <div class="label">Статус</div>
+    <div class="status-pick" id="dStatus">
+      <button data-s="free">Свободна</button>
+      <button data-s="reserved">Бронь</button>
+      <button data-s="sold">Продана</button>
+    </div>
+    <label class="label">Цена<input type="number" id="dPrice" min="1" step="100"></label>
+    <div class="muted small" id="dPerM2"></div>
+    <button class="primary" id="dSave">Сохранить</button>
+    <div class="msg" id="dMsg"></div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

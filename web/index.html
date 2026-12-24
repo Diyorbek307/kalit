@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESC}}">
+  <meta name="theme-color" content="#0b0d12">
+  <!-- превью ссылки в Telegram / Instagram / WhatsApp (сервер подставляет данные проекта) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESC}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="{{URL}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- как приложение на телефоне -->
+  <link rel="manifest" href="/manifest.webmanifest?p={{SLUG}}">
+  <link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewer"></div>
+  <!-- стрим Unreal Engine (Pixel Streaming): сразу после 3D, чтобы панели шли поверх -->
+  <div class="ue hidden" id="ue"><div class="ue-status hidden" id="ueStatus"></div></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-name" id="projectName">…</div>
+      <div class="brand-city" id="projectCity"></div>
+    </div>
+    <div class="tools">
+      <div class="seg" id="modeSeg">
+        <button data-mode="facade" data-i18n="facade">Фасад</button>
+        <button data-mode="status" data-i18n="statuses" class="on">Статусы</button>
+      </div>
+      <div class="seg" id="seasonSeg">
+        <button data-season="summer" class="on" title="Лето">☀︎</button>
+        <button data-season="autumn" title="Осень">🍂</button>
+        <button data-season="winter" title="Зима">❄︎</button>
+      </div>
+      <label class="time" title="Время суток">
+        <span id="timeLabel">15:00</span>
+        <input type="range" id="timeRange" min="5" max="23" step="0.25">
+      </label>
+      <button class="icon-btn" id="tourBtn" title="Облёт">⟳</button>
+      <button class="ue-btn hidden" id="ueBtn" title="Фотореалистичный режим (Unreal Engine)">★ Фотореализм</button>
+      <button class="icon-btn" id="langBtn">UZ</button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel">
+    <button class="panel-handle" id="panelHandle" aria-label="Фильтры"></button>
+    <div class="stats" id="stats"></div>
+
+    <div class="field">
+      <div class="label" data-i18n="rooms">Комнат</div>
+      <div class="chips" id="roomChips">
+        <button data-rooms="1">1</button>
+        <button data-rooms="2">2</button>
+        <button data-rooms="3">3</button>
+        <button data-rooms="4">4</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="label"><span data-i18n="priceUpTo">Цена до</span> <b id="priceVal"></b></div>
+      <input type="range" id="priceRange">
+    </div>
+
+    <label class="check"><input type="checkbox" id="onlyFree" checked> <span data-i18n="onlyFree">Только свободные</span></label>
+
+    <div class="list-head"><span data-i18n="found">Найдено</span>: <b id="foundCount">0</b></div>
+    <div class="list" id="list"></div>
+
+    <div class="legend">
+      <span><i class="dot free"></i><span data-i18n="free">Свободна</span></span>
+      <span><i class="dot reserved"></i><span data-i18n="reserved">Бронь</span></span>
+      <span><i class="dot sold"></i><span data-i18n="sold">Продана</span></span>
+    </div>
+    <a class="powered" href="/promo/" target="_blank" rel="noopener"><img src="/brand/mark.svg" alt=""><span data-i18n="powered">Работает на</span> <b>Kalit</b></a>
+  </aside>
+
+  <div class="slice" id="slice">
+    <div class="slice-label" data-i18n="floor">Этаж</div>
+    <div class="slice-val" id="sliceVal">—</div>
+    <input type="range" id="sliceRange" orient="vertical">
+    <button class="slice-reset" id="sliceReset" data-i18n="all">Все</button>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <div class="sheet hidden" id="card">
+    <button class="close" id="cardClose" aria-label="Закрыть">✕</button>
+    <div class="card-head">
+      <div>
+        <div class="card-title" id="cTitle"></div>
+        <div class="card-sub" id="cSub"></div>
+      </div>
+      <div class="badge" id="cBadge"></div>
+    </div>
+    <div class="plan" id="cPlan"></div>
+    <button class="view3d" id="view3dBtn"><span>▣</span> <span data-i18n="view3d">Смотреть в 3D</span></button>
+    <div class="facts">
+      <div><span data-i18n="area">Площадь</span><b id="cArea"></b></div>
+      <div><span data-i18n="price">Цена</span><b id="cPrice"></b></div>
+      <div><span data-i18n="perM2">За м²</span><b id="cPerM2"></b></div>
+    </div>
+
+    <details class="mortgage" open>
+      <summary data-i18n="mortgage">Ипотека / рассрочка</summary>
+      <div class="m-grid">
+        <label><span data-i18n="down">Взнос, %</span><input type="number" id="mDown" min="0" max="90"></label>
+        <label><span data-i18n="years">Лет</span><input type="number" id="mYears" min="1" max="30"></label>
+        <label><span data-i18n="rate">Ставка, %</span><input type="number" id="mRate" min="0" max="60" step="0.5"></label>
+      </div>
+      <div class="m-result"><span data-i18n="monthly">В месяц</span> <b id="mMonthly"></b></div>
+    </details>
+
+    <form class="lead" id="leadForm">
+      <input name="name" required data-i18n-ph="yourName" placeholder="Ваше имя">
+      <input name="phone" required type="tel" inputmode="tel" placeholder="+998 __ ___ __ __">
+      <button type="submit" class="primary" data-i18n="request">Оставить заявку</button>
+      <div class="lead-ok hidden" id="leadOk" data-i18n="sent">Заявка отправлена. Менеджер скоро свяжется с вами.</div>
+    </form>
+  </div>
+
+  <div class="dh hidden" id="dh">
+    <div class="dh-canvas" id="dhCanvas"></div>
+    <div class="dh-top">
+      <button class="dh-back" id="dhBack" data-i18n="back">← Назад к ЖК</button>
+      <div class="dh-title" id="dhTitle"></div>
+      <button class="dh-walk" id="dhWalk" data-i18n="walk">🚶 Прогулка</button>
+    </div>
+    <div class="dh-hint" data-i18n="walkHint">Тяните — осмотреться · нажмите на пол — перейти · WASD</div>
+  </div>
+
+  <div class="loading" id="loading"><div class="ld"><img src="/brand/mark.svg" alt="Kalit"><span>Загрузка 3D…</span></div></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

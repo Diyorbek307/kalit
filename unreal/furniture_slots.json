@@ -1,0 +1,347 @@
+{
+ "_v8": "v8 (мебель и свет Y-3D) — отдельный файл furniture_slots_v8.json; этот файл — v7, без изменений расстановки. Модели y3d_* — Fab Standard License: в рендерах и проектах можно, отдельно не раздавать; веб-шоурум (модель уходит в браузер) — перепроверить.",
+ "_как": "Имя модели — из Saved/kalit_library.json (его пишет kalit_library.py). Пусто — стоит своя мебель. yaw — доворот в градусах, если модель встала боком/задом (модели из 3ds Max обычно 180 или 90). height_m — подогнать по высоте, если масштаб странный. dx/dz/dy — сдвиг в метрах. materials: {слот: ключ материала интерьера} или {слот: {\"color\": путь от assets-inbox, \"normal\": …, \"rough\"/\"gloss\": …, \"tint\": \"#RRGGBB\"}}. В extra «replaces»: coffee_decor / vase — убрать свой декор на этом месте. dining_chair.positions: [[x, z], …] — свои места стульев (лицом к центру стола). pendant: подвес из библиотеки над столом; glow — слоты плафонов (светятся, без тени, внутри свет), light — сила каждого. x/z/face — своё место слота вместо обычного; dining_chair.positions: [x, z, fx, fz] — место и куда смотрит. lights: [[x, y, z]] — лампы внутри светильника в метрах модели, light — яркость, no_shadow — плафон непрозрачный.",
+ "_лицензии": "В сцене только CC0 (Poly Haven) и CC BY 4.0 (Amazon Berkeley Objects). Для CC BY строка об авторе обязательна на сайте и в презентации: assets-inbox/abo/README.md. placeholder: true — модель с неясной лицензией; check_v7.py такую сборку не пропустит. Прежний набор с моделями Telegram — backup/v7_telegram_2026-12-16.",
+ "_ещё": "only — взять только эти меши набора; anchor — [x, y] в см модели, точка установки вместо центра; off: true — предмет выключен; curtain.model — готовые шторы на три места. У моделей abo свои запечённые карты — materials им не задавать. Лимоны (V7_LemonBowl) собраны из Poly Haven.",
+ "sofa": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_sofa_chaise_beige",
+  "scale": 1.19,
+  "x": 3.37,
+  "z": 3.0,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "armchair": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_armchair_rione",
+  "x": 4.86,
+  "z": 4.32,
+  "face": [
+   -0.45,
+   -0.9
+  ]
+ },
+ "coffee_table": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_coffee_birch",
+  "x": 4.36,
+  "z": 3.2,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "dining_table": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_table_round_dining",
+  "x": 1.15,
+  "z": 3.6,
+  "face": [
+   1,
+   1
+  ]
+ },
+ "dining_chair": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_chair_rattan",
+  "positions": [
+   [
+    0.683,
+    3.133
+   ],
+   [
+    0.683,
+    4.067
+   ],
+   [
+    1.617,
+    3.133
+   ],
+   [
+    1.617,
+    4.067
+   ]
+  ]
+ },
+ "rug": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_rug_trellis",
+  "x": 4.14,
+  "z": 2.92,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "curtain": {
+  "model": "",
+  "yaw": 0
+ },
+ "plant": {
+  "model": "pachira_aquatica_01",
+  "license": "CC0",
+  "only": [
+   "pachira_aquatica_01_bark_a",
+   "pachira_aquatica_01_leaves_a"
+  ],
+  "anchor": [
+   -197.6,
+   -1.0
+  ],
+  "scale": 1.15,
+  "dy": 0.315,
+  "planter": true,
+  "x": 2.5,
+  "z": 4.52
+ },
+ "table_decor": {
+  "x": 1.28,
+  "z": 3.36,
+  "y": 0.787,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "pendant": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_pendant_eclipse",
+  "x": 1.15,
+  "z": 3.6,
+  "y": 1.529,
+  "face": [
+   0,
+   1
+  ],
+  "anchor": [
+   0,
+   0
+  ],
+  "glow": [],
+  "lights": [
+   [
+    -0.152,
+    -0.899,
+    0.025
+   ],
+   [
+    -0.026,
+    -0.76,
+    -0.144
+   ],
+   [
+    0,
+    -1.182,
+    0
+   ],
+   [
+    0.024,
+    -0.986,
+    0.149
+   ],
+   [
+    0.147,
+    -0.671,
+    -0.025
+   ]
+  ],
+  "no_shadow": true,
+  "light": 0.1,
+  "light_cm": 6.0
+ },
+ "extra": [
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_vases_totem",
+   "x": 4.5,
+   "z": 3.31,
+   "y": 0.4,
+   "face": [
+    1,
+    0
+   ],
+   "replaces": "coffee_decor"
+  },
+  {
+   "model": "carved_wooden_plate",
+   "license": "CC0",
+   "x": 4.26,
+   "z": 3.03,
+   "y": 0.4,
+   "face": [
+    0,
+    1
+   ],
+   "replaces": "coffee_decor"
+  },
+  {
+   "model": "food_pears_asian_01",
+   "license": "CC0",
+   "x": 4.26,
+   "z": 3.03,
+   "y": 0.397,
+   "face": [
+    0,
+    1
+   ],
+   "yaw": 25
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_pillow_texture",
+   "x": 3.18,
+   "z": 4.06,
+   "y": 0.459,
+   "face": [
+    1,
+    -0.25
+   ],
+   "roll": -14
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_pillow_loops",
+   "x": 3.26,
+   "z": 3.66,
+   "y": 0.464,
+   "face": [
+    1,
+    -0.1
+   ],
+   "roll": -16
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_pillow_leather",
+   "x": 3.2,
+   "z": 1.98,
+   "y": 0.456,
+   "face": [
+    1,
+    0.25
+   ],
+   "roll": -14,
+   "scale": 0.85
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_floorlamp_linen",
+   "x": 3.12,
+   "z": 4.59,
+   "y": 0.0,
+   "face": [
+    0,
+    -1
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "lights": [
+    [
+     0,
+     1.47,
+     0.12
+    ]
+   ],
+   "light": 0.25,
+   "light_cm": 3.0
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_vase_geo",
+   "x": 1.05,
+   "z": 3.72,
+   "y": 0.786,
+   "face": [
+    0,
+    1
+   ],
+   "replaces": "vase"
+  },
+  {
+   "model": "ceramic_vase_02",
+   "license": "CC0",
+   "x": 5.74,
+   "z": 2.02,
+   "y": 0.55,
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "model": "ceramic_vase_04",
+   "license": "CC0",
+   "x": 0.6,
+   "z": 0.125,
+   "y": 1.768,
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "model": "wooden_cutting_board",
+   "license": "CC0",
+   "x": 1.65,
+   "z": 0.066,
+   "y": 0.912,
+   "face": [
+    0,
+    1
+   ],
+   "roll": 80
+  },
+  {
+   "model": "potted_plant_04",
+   "license": "CC0",
+   "x": 3.08,
+   "z": 0.16,
+   "y": 0.91,
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "model": "croissant",
+   "license": "CC0",
+   "x": 1.28,
+   "z": 3.36,
+   "y": 0.8175,
+   "face": [
+    0,
+    1
+   ],
+   "yaw": 35
+  },
+  {
+   "model": "wicker_basket_01",
+   "license": "CC0",
+   "x": 5.74,
+   "z": 3.92,
+   "y": 0.55,
+   "face": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "island": {
+  "x": 0.9,
+  "z": 1.99
+ },
+ "island_decor": {
+  "x": 1.12,
+  "z": 2.0
+ },
+ "art": {
+  "x": 0.003,
+  "z": 3.6
+ },
+ "_план": "Проходы: остров 1.8 м стоит у стены x = 0, до дивана 0.9 м. Двигаешь мебель — запусти dry_v7.py, он мерит проходы."
+}

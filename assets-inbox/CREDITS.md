@@ -1,0 +1,24 @@
+# Строки авторов для сайта и презентации
+
+Ставить там, где показаны рендеры (подвал сайта, последний слайд). Это условие лицензии CC BY 4.0. Строку модели, которой нет ни в одном показанном кадре, убрать.
+
+## Готовый текст
+Часть 3D-моделей используется по лицензии CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), с изменениями:
+- мебель и предметы: Amazon Berkeley Objects © Amazon.com. Датасет: M. Guillaumin, T. Dideriksen, K. Deng, H. Arora (Amazon.com), J. Collins, J. Malik (UC Berkeley)
+- кровать: Real3dArts, https://www.fab.com/listings/0b3fd743-bcb3-4c4b-8ff6-7fa6cc53b044
+- «Generic Sedan Car»: MMCWorks, https://www.fab.com/listings/427e19dd-ca86-47cd-b1b2-0b0fd01d8853
+- «street lamps set - 90 items»: Z-TR-ZTR, https://www.fab.com/listings/0bd06834-021b-4746-8265-b282beff2888
+- «Residential building»: mirzaev3d, https://www.fab.com/listings/3fe096ca-0dc7-4420-acbd-166bb748fef0
+- «High-Rise Building #01»: mirzaev3d, https://www.fab.com/listings/ca10b839-7882-42f8-ab60-496610708a6c
+- «Car Concept»: Eric Chadwick, Khronos Group, https://github.com/KhronosGroup/glTF-Sample-Assets (логотипы Khronos не показывать)
+
+## Строка не нужна
+Фигуры людей: Microsoft Rocketbox (лицензия MIT, текст лежит в street_v5/rocketbox/LICENSE.md). Библиотека three.js (MIT, web/walk/vendor/LICENSE-three.txt). Мраморы calacatta/viola/nero, limewash, рисунок inklines сделаны нами.
+
+Poly Haven (CC0), наши модели из blender_v9 (кроме house_residential_lite, это дом mirzaev3d), Fab Standard: 3dShowdown и гостиная Y3D.
+
+Брендами (Amazon, Rivet, Stone & Beam) не подписывать. На сайт и в презентацию текст ещё не вставлен.
+
+## Добавлено в версии 6 (24.12.2026), подпись не обязательна
+- Люди на улице: фотосканы xoio (бесплатно для коммерческих работ). Сами файлы моделей нельзя перепродавать и выкладывать для скачивания; ссылка на xoio приветствуется.
+- BlenderKit, Royalty Free: «European Maple Acer Campreste» (Digi Motion Studio by Viet Luan Tran), «Tree» (Jeronimo Rodriguez). Остальные авторы и лицензии лежат в `blenderkit/*/info.json`. Исходные файлы не раздавать.

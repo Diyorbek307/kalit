@@ -1,0 +1,109 @@
+// Прогулка от первого лица по точкам, снятым в Cycles: каждая точка — панорама + глубина.
+// Форма комнаты — настоящая облегчённая геометрия, цвет на неё проецируется из ближайших точек, которые это место видят.
+import * as T from 'three';
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
+let SC, D, S, M, NODES = [], LINKS = [], near = null;
+const TOUCH = matchMedia('(pointer:coarse)').matches, EYE = 1.62;
+const R = new T.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' });
+R.outputColorSpace = T.LinearSRGBColorSpace; let pr = Math.min(devicePixelRatio, TOUCH ? 1.75 : 1.5); R.setPixelRatio(pr); R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor'); R.autoClear = true;
+const scene = new T.Scene(); scene.background = new T.Color(0x1b1815);
+const cam = new T.PerspectiveCamera(68, 1, .03, 200), rig = new T.Group(); rig.add(cam); scene.add(rig); cam.rotation.order = 'YXZ';
+
+// ---------- геометрия комнаты и проекция снимков
+const N = TOUCH ? 5 : 8, NEAR = TOUCH ? 3 : 5, R4 = [...Array(N).keys()];
+const FS = `precision highp float;precision highp int;in vec3 w;out vec4 o;uniform vec3 c[${N}];uniform float wt[${N}];${R4.map(i => `uniform sampler2D t${i};uniform highp sampler2D d${i};`).join('')}
+const float PI=3.14159265359;
+vec2 uvOf(vec3 r){return vec2(atan(r.x,-r.z)/(2.*PI)+.5,.5+asin(clamp(r.y,-1.,1.))/PI);}
+float err(highp sampler2D s,ivec2 p,ivec2 z,float inv){p.x=(p.x+z.x)%z.x;p.y=clamp(p.y,0,z.y-1);vec4 t=texelFetch(s,p,0);return abs(max((t.r*255.*256.+t.g*255.)/65535.,.25/60.)-inv)/inv;}
+void one(sampler2D t,highp sampler2D s,vec3 c,float k,inout vec4 a,inout vec4 b){if(k<=0.)return;vec3 r=w-c;float d=length(r);r/=d;vec2 uv=uvOf(r);ivec2 z=textureSize(s,0);vec2 q=vec2(uv.x,1.-uv.y)*vec2(z)-.5;ivec2 p=ivec2(floor(q));float inv=.25/min(d,60.);
+vec2 f=fract(q);vec4 bw=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y)+1e-3;vec4 e=vec4(err(s,p,z,inv),err(s,p+ivec2(1,0),z,inv),err(s,p+ivec2(0,1),z,inv),err(s,p+ivec2(1,1),z,inv));
+float tol=.018+.02/min(d,60.),mn=min(min(e.x,e.y),min(e.z,e.w));vec4 g=bw*smoothstep(vec4(tol*2.6),vec4(tol),e);float W=dot(g,vec4(1.));vec4 h=W>1e-4?g/W:vec4(equal(e,vec4(mn)))/dot(vec4(equal(e,vec4(mn))),vec4(1.));
+vec2 c2=vec2(p)+.5+vec2(h.y+h.w,h.z+h.w),u2=mix(c2/vec2(z),vec2(uv.x,1.-uv.y),smoothstep(.93,1.,W));vec3 col=textureLod(t,vec2(u2.x,1.-u2.y),0.).rgb;   // у края предмета берём только точки, лежащие на нём самом
+a+=vec4(col,1.)*k*W*W*W;if(mn<b.a)b=vec4(col,mn);}
+void main(){vec4 a=vec4(0.),b=vec4(.1,.09,.08,1e9);${R4.map(i => `one(t${i},d${i},c[${i}],wt[${i}],a,b);`).join('')}
+o=vec4(mix(b.rgb,a.rgb/max(a.a,1e-9),smoothstep(0.,1e-4,a.a)),1.);}`;
+const U = { c: { value: R4.map(() => new T.Vector3()) }, wt: { value: R4.map(() => 0) } }; R4.forEach(i => { U['t' + i] = { value: null }; U['d' + i] = { value: null }; });
+const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, side: T.DoubleSide, vertexShader: 'out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: FS });
+const room = new T.Mesh(new T.BufferGeometry(), mat), far = new T.Mesh(new T.SphereGeometry(79, 48, 32), mat); room.frustumCulled = far.frustumCulled = false; scene.add(room, far);
+async function shape(q) {
+  const b = await (await fetch(q + 'mesh.bin')).arrayBuffer(), h = new DataView(b), nv = h.getUint32(4, true), ni = h.getUint32(8, true), st = h.getFloat32(12, true); let o = 28; const V = new Uint16Array(b, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(V, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(b, o, ni), 1)); return () => { room.geometry.dispose(); room.geometry = g; room.scale.setScalar(st); room.position.set(h.getFloat32(16, true), h.getFloat32(20, true), h.getFloat32(24, true)); room.updateMatrixWorld(); };
+}
+
+// ---------- загрузка: у всех точек лёгкая версия, у ближайших — полная
+const mk = (img, near) => { const t = new T.Texture(img); t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.wrapS = T.RepeatWrapping; t.flipY = false; t.premultiplyAlpha = false; t.needsUpdate = true; return t; };
+async function bmp(u, flip) { const b = await (await fetch(D + u)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: flip ? 'flipY' : 'none' }); }
+const id = n => String(n.i).padStart(2, '0'), MAXT = R.capabilities.maxTextureSize;
+async function load(n) { if (n.p) return n.p; const own = NODES; return n.p = Promise.all([bmp(id(n) + '_s.jpg', true), bmp(id(n) + '_d.png', false)]).then(([a, d]) => { if (own !== NODES) return; n.lo = mk(a); n.dep = mk(d, true); R.initTexture(n.lo); R.initTexture(n.dep); n.ok = true; }); }
+let busy = 0; const KEEP = TOUCH ? 3 : 6;
+async function full(n) { if (n.hi || n.hq || busy > 1) return; n.hq = true; busy++; try { let b = await bmp(id(n) + '.jpg', true); if (b.width > MAXT) b = await createImageBitmap(b, { resizeWidth: MAXT, resizeHeight: MAXT / 2 }); if (NODES.includes(n)) { n.hi = mk(b); R.initTexture(n.hi); } } finally { busy--; n.hq = false; } }
+
+// ---------- проходимость и видимость
+const cell = (x, z) => { const i = Math.floor((x - M.x0) / M.step), j = Math.floor((z - M.z0) / M.step); return i < 0 || j < 0 || i >= M.nx || j >= M.nz ? '1' : M.rows[j][i]; };
+const free = (x, z) => cell(x, z) === '0';
+const wall = (ax, az, bx, bz) => { if (!M.walls) return false; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .05); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (M.walls.some(w => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; } return false; };
+const map = $('#map'), mc = map.getContext('2d'), v = new T.Vector2(); const P = new T.Vector3(); let yaw = 0, pitch = 0, speed = 0, bob = 0;
+async function open(name, at) {
+  const old = NODES, q = `data/${name}/`, d = await (await fetch(q + 'scene.json')).json(), put = await shape(q); SC = name; D = q; S = d; M = d.map; NODES = d.nodes; put(); LINKS = []; Promise.all((d.links || []).map(l => fetch(`data/${l.to}/scene.json`, { method: 'HEAD' }).then(r => r.ok ? l : null, () => null))).then(a => { if (S === d) LINKS = a.filter(Boolean); }); near = null;
+  const a = at || d.start || [NODES[0].x, NODES[0].z, 0]; P.set(a[0], 0, a[1]); yaw = (a[2] || 0) * Math.PI / 180; pitch = (a[3] || 0) * Math.PI / 180; v.set(0, 0);
+  if (!free(P.x, P.z)) { let b = 1e9, x0 = P.x, z0 = P.z; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (M.rows[j][i] === '0') { const x = M.x0 + (i + .5) * M.step, z = M.z0 + (j + .5) * M.step, e = Math.hypot(x - x0, z - z0); if (e < b) { b = e; P.x = x; P.z = z; } } }
+  map.width = M.nx * 2; map.height = M.nz * 2; for (const n of old) for (const k of ['hi', 'lo', 'dep']) n[k]?.dispose?.();
+  const o = [...NODES].sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); await Promise.all(o.slice(0, 4).map(load)); (async () => { for (const n of o) { if (NODES !== d.nodes) return; await load(n); } })();
+}
+let moving = false;
+async function go(l) { if (moving) return; moving = true; $('#fade').classList.add('on'); await new Promise(r => setTimeout(r, 360)); try { await open(l.to, l.at); } finally { $('#fade').classList.remove('on'); moving = false; } }
+function move(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .03)); for (let i = 0; i < n; i++) { const x = P.x + dx / n, z = P.z + dz / n; if (free(x, z)) { P.x = x; P.z = z; } else if (free(x, P.z)) P.x = x; else if (free(P.x, z)) P.z = z; } }
+
+const eye = new T.Vector3(), ahead = new T.Vector3();
+function pick() { // три ближайшие точки; вес падает до нуля раньше, чем точка выпадает из тройки — без скачков
+  cam.getWorldPosition(eye);
+  const a = NODES.map(n => ({ n, d: Math.max(.02, Math.hypot(n.x - eye.x, n.z - eye.z, (n.h - eye.y) * .7) * (wall(n.x, n.z, eye.x, eye.z) ? 6 : 1)) })).sort((u, v) => u.d - v.d);
+   a.slice(0, KEEP - 1).forEach(o => o.n.ok && full(o.n)); a.slice(KEEP + 1).forEach(o => { if (o.n.hi) { o.n.hi.dispose(); o.n.hi = null; } });
+  const ok = a.filter(o => o.n.ok); if (!ok.length) return; const r = ok.slice(0, NEAR), lim = ok[NEAR] ? 1 / ok[NEAR].d : 0;   // вес падает до нуля раньше, чем точка выпадает из набора: без скачков
+  cam.getWorldDirection(ahead); const ax = eye.x + ahead.x * 2.4, az = eye.z + ahead.z * 2.4; r.push(...ok.slice(NEAR).sort((u, v) => Math.hypot(u.n.x - ax, u.n.z - az) - Math.hypot(v.n.x - ax, v.n.z - az)).slice(0, N - NEAR));   // и точки впереди: видят то, что от нас закрыто
+  const w = r.map((o, i) => i < NEAR ? Math.max(0, 1 / o.d - lim) ** 3 : 0), mx = Math.max(...w, 1e-9);
+  R4.forEach(i => { const q = r[i] || r[0]; U['t' + i].value = q.n.hi || q.n.lo; U['d' + i].value = q.n.dep; U.c.value[i].set(q.n.x, q.n.h, q.n.z); U.wt.value[i] = r[i] ? w[i] / mx + (i < NEAR ? 3e-4 : 1e-4) : 0; });
+}
+
+// ---------- управление
+const K = {}, joy = { x: 0, y: 0 }; let on = false;
+addEventListener('keydown', e => { K[e.code] = 1; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
+const look = (dx, dy, s) => { yaw -= dx * s; pitch = Math.max(-1.35, Math.min(1.35, pitch - dy * s)); };
+const cv = $('#c'); let drag = null, jt = null;
+document.addEventListener('mousemove', e => { if (document.pointerLockElement === cv) look(Math.max(-90, Math.min(90, e.movementX)), Math.max(-90, Math.min(90, e.movementY)), .0021); });
+cv.addEventListener('pointerdown', e => { if (!on) return; if (e.pointerType === 'mouse') { cv.requestPointerLock?.()?.catch?.(() => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }); if (!cv.requestPointerLock) drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+  if (e.clientX < innerWidth * .45 && !jt) { jt = { id: e.pointerId, x: e.clientX, y: e.clientY }; const j = $('#joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; } else drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, .0042); drag.x = e.clientX; drag.y = e.clientY; } if (jt && e.pointerId === jt.id) { let x = (e.clientX - jt.x) / 50, y = (e.clientY - jt.y) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; $('#joy i').style.transform = `translate(${x * 44}px,${y * 44}px)`; } });
+const up = e => { if (drag && e.pointerId === drag.id) drag = null; if (jt && e.pointerId === jt.id) { jt = null; joy.x = joy.y = 0; $('#joy').style.display = 'none'; $('#joy i').style.transform = ''; } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+function drawMap() { mc.clearRect(0, 0, map.width, map.height); mc.fillStyle = 'rgba(244,239,230,.82)'; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (M.rows[j][i] === '0') mc.fillRect(i * 2, j * 2, 2, 2); const x = (P.x - M.x0) / M.step * 2, y = (P.z - M.z0) / M.step * 2; mc.fillStyle = '#a5461f'; mc.beginPath(); mc.arc(x, y, 6, 0, 7); mc.fill(); mc.beginPath(); mc.moveTo(x, y); mc.arc(x, y, 22, -yaw - Math.PI / 2 - .5, -yaw - Math.PI / 2 + .5); mc.globalAlpha = .4; mc.fill(); mc.globalAlpha = 1; }
+
+let last = performance.now(), snap = false, fr = 0, slow = 0, seen = 0, vrA = false; const fw = new T.Vector3();
+function tick(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t; const xr = R.xr.isPresenting; let mx = joy.x, mz = joy.y;
+  if (on) { mx += (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); mz += (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0); }
+  if (xr) for (const s of R.xr.getSession().inputSources) { const g = s.gamepad; if (!g) continue; const ax = g.axes.length > 2 ? g.axes.slice(2, 4) : g.axes.slice(0, 2); if (s.handedness === 'right') { if (Math.abs(ax[0]) > .7) { if (!snap) { yaw -= Math.sign(ax[0]) * Math.PI / 6; snap = true; } } else if (Math.abs(ax[0]) < .3) snap = false; } else { if (Math.hypot(ax[0], ax[1]) > .15) { mx += ax[0]; mz += ax[1]; } } }
+  const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+  let h = yaw; if (xr) { cam.getWorldDirection(fw); h = Math.atan2(-fw.x, -fw.z); }
+  const run = K.ShiftLeft || K.ShiftRight ? 2.6 : 1.35, tx = (mx * Math.cos(h) + mz * Math.sin(h)) * run, tz = (-mx * Math.sin(h) + mz * Math.cos(h)) * run, a = 1 - Math.exp(-dt * 9);
+  v.x += (tx - v.x) * a; v.y += (tz - v.y) * a; const ox = P.x, oz = P.z; if (v.lengthSq() > 1e-5) move(v.x * dt, v.y * dt);
+  const real = Math.hypot(P.x - ox, P.z - oz); bob += real * 4.4; speed += (Math.min(1, real / dt / 1.3) - speed) * a;
+  // дверь рядом и в поле зрения — предложить войти
+  const dirx = -Math.sin(h), dirz = -Math.cos(h); near = LINKS.find(l => { const dx = l.x - P.x, dz = l.z - P.z, e = Math.hypot(dx, dz); return e < (l.r || 1.25) && (dx * dirx + dz * dirz) / (e || 1) > .35; }) || null;
+  const ab = $('#act'); if (on && near && !moving) { const tx_ = (TOUCH ? '' : 'E  ') + near.label; if (ab.textContent !== tx_) ab.textContent = tx_; ab.style.display = 'block'; if (K.KeyE) { K.KeyE = 0; go(near); } } else ab.style.display = 'none';
+  if (xr) { let p = false; for (const s of R.xr.getSession().inputSources) if (s.gamepad?.buttons?.[0]?.pressed) p = true; if (p && !vrA && near) go(near); vrA = p; }
+  if (on && !document.hidden && t - seen < 500) { slow = dt > 1 / 32 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5 && pr > .8) { pr *= .8; R.setPixelRatio(pr); size(); slow = 0; } } seen = t;   // слабая видеокарта: чуть ниже разрешение
+  rig.position.set(P.x, 0, P.z);
+  if (xr) { rig.rotation.y = yaw; } else { rig.rotation.y = 0; const still = matchMedia('(prefers-reduced-motion:reduce)').matches; cam.position.set(0, EYE + (still ? 0 : Math.sin(bob * 2) * .011 * speed), 0); cam.rotation.set(pitch, yaw, still ? 0 : Math.sin(bob) * .0016 * speed); }
+  rig.updateMatrixWorld(); pick(); R.render(scene, cam); if (on && fr++ % 6 === 0 && !xr) drawMap();
+}
+const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 82 : 66; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+
+await open(Q.get('scene') || 'street', Q.get('at')?.split(',').map(Number)); R.setAnimationLoop(tick);
+const how = TOUCH ? 'Левый палец — идти, правый — смотреть по сторонам.' : 'Идти: W A S D или стрелки. Смотреть: мышь. Быстрее: Shift. Выйти: Esc.';
+$('#msg').textContent = how; $('#go').disabled = false;
+const enter = () => { on = true; $('#start').classList.add('hide'); $('#map').style.display = 'block'; $('#dot').classList.toggle('hide', TOUCH); const h = $('#hud'); h.textContent = how; h.classList.remove('hide'); setTimeout(() => h.style.opacity = 0, 6000); };
+$('#go').onclick = () => { enter(); if (!TOUCH) cv.requestPointerLock?.()?.catch?.(() => {}); };
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (!ok) return; const b = $('#vr'); b.classList.remove('hide'); b.onclick = async () => { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] }); enter(); await R.xr.setSession(s); s.addEventListener('end', () => size()); }; }).catch(() => {});
+$('#act').onclick = () => near && go(near);
+window.__walk = { P, look, enter, K, open, go, get pr() { return pr; }, get SC() { return SC; }, get near() { return near; }, get yaw() { return yaw; }, set yaw(x) { yaw = x; }, get NODES() { return NODES; } };

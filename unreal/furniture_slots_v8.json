@@ -1,0 +1,384 @@
+{
+ "_v8": "Kalit v8: мебель, тюль, панно и декор из сцены Y-3D (Fab) там, где она лучше и влезает; остальное — ABO и Poly Haven, как в v7. Модели Y-3D вырезает y3d_prepare.py в <проект>/SourceModels/y3d. Свет Y-3D включает KALIT_LIGHT=y3d (kalit_v8_evening.ps1). v7 — furniture_slots.json, копия до переноса — backup/v7_before_y3d.",
+ "_как": "Имя модели — из Saved/kalit_library.json (его пишет kalit_library.py). Пусто — стоит своя мебель. yaw — доворот в градусах, если модель встала боком/задом (модели из 3ds Max обычно 180 или 90). height_m — подогнать по высоте, если масштаб странный. dx/dz/dy — сдвиг в метрах. materials: {слот: ключ материала интерьера} или {слот: {\"color\": путь от assets-inbox, \"normal\": …, \"rough\"/\"gloss\": …, \"tint\": \"#RRGGBB\"}}. В extra «replaces»: coffee_decor / vase — убрать свой декор на этом месте. dining_chair.positions: [[x, z], …] — свои места стульев (лицом к центру стола). pendant: подвес из библиотеки над столом; glow — слоты плафонов (светятся, без тени, внутри свет), light — сила каждого. x/z/face — своё место слота вместо обычного; dining_chair.positions: [x, z, fx, fz] — место и куда смотрит. lights: [[x, y, z]] — лампы внутри светильника в метрах модели, light — яркость, no_shadow — плафон непрозрачный. sheer: тюль из библиотеки — положения \"positions\" (x плана), общие z, y. art: панно из библиотеки вместо своей картины.",
+ "_лицензии": "В сцене: CC0 (Poly Haven), CC BY 4.0 (Amazon Berkeley Objects) и Fab Standard License (Y-3D). CC BY — строка об авторе обязательна на сайте и в презентации: assets-inbox/abo/README.md (для оставшихся моделей abo_*). Y-3D (Fab Standard License): можно в наших рендерах, видео и проектах, в том числе коммерческих; нельзя раздавать или продавать сами модели отдельно — GLB из SourceModels/y3d никому не передавать и не выкладывать. Для веб-шоурума, где модель уходит в браузер пользователя (её можно скачать), это надо перепроверить по тексту лицензии Fab, до проверки — только рендеры и видео. placeholder: true — модель с неясной лицензией; check_v7.py такую сборку не пропустит.",
+ "_ещё": "only — взять только эти меши набора; anchor — [x, y] в см модели, точка установки вместо центра; off: true — предмет выключен; curtain.model — готовые шторы на три места. У моделей abo свои запечённые карты — materials им не задавать. Лимоны (V7_LemonBowl) собраны из Poly Haven.",
+ "sofa": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_sofa_chaise_beige",
+  "scale": 1.19,
+  "x": 3.37,
+  "z": 3.0,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "armchair": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_armchair_rione",
+  "x": 4.86,
+  "z": 4.32,
+  "face": [
+   -0.45,
+   -0.9
+  ]
+ },
+ "coffee_table": {
+  "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+  "model": "y3d_coffee_table_b",
+  "x": 4.36,
+  "z": 3.2,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "dining_table": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_table_round_dining",
+  "x": 1.15,
+  "z": 3.6,
+  "face": [
+   1,
+   1
+  ]
+ },
+ "dining_chair": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_chair_rattan",
+  "positions": [
+   [
+    0.683,
+    3.133
+   ],
+   [
+    0.683,
+    4.067
+   ],
+   [
+    1.617,
+    3.133
+   ],
+   [
+    1.617,
+    4.067
+   ]
+  ]
+ },
+ "rug": {
+  "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+  "model": "y3d_rug_woven",
+  "x": 4.1,
+  "z": 3.0,
+  "face": [
+   1,
+   0
+  ],
+  "scale": 0.62
+ },
+ "curtain": {
+  "model": "",
+  "yaw": 0
+ },
+ "plant": {
+  "model": "pachira_aquatica_01",
+  "license": "CC0",
+  "only": [
+   "pachira_aquatica_01_bark_a",
+   "pachira_aquatica_01_leaves_a"
+  ],
+  "anchor": [
+   -197.6,
+   -1.0
+  ],
+  "scale": 1.15,
+  "dy": 0.315,
+  "planter": true,
+  "x": 2.5,
+  "z": 4.52
+ },
+ "table_decor": {
+  "x": 1.28,
+  "z": 3.36,
+  "y": 0.787,
+  "face": [
+   1,
+   0
+  ]
+ },
+ "pendant": {
+  "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+  "model": "abo_pendant_eclipse",
+  "x": 1.15,
+  "z": 3.6,
+  "y": 1.529,
+  "face": [
+   0,
+   1
+  ],
+  "anchor": [
+   0,
+   0
+  ],
+  "glow": [],
+  "lights": [
+   [
+    -0.152,
+    -0.899,
+    0.025
+   ],
+   [
+    -0.026,
+    -0.76,
+    -0.144
+   ],
+   [
+    0,
+    -1.182,
+    0
+   ],
+   [
+    0.024,
+    -0.986,
+    0.149
+   ],
+   [
+    0.147,
+    -0.671,
+    -0.025
+   ]
+  ],
+  "no_shadow": true,
+  "light": 0.1,
+  "light_cm": 6.0
+ },
+ "sheer": {
+  "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+  "model": "y3d_curtain",
+  "positions": [
+   0.95,
+   1.95,
+   4.34,
+   5.26
+  ],
+  "z": 4.935,
+  "y": 0.008,
+  "face": [
+   0,
+   -1
+  ]
+ },
+ "extra": [
+  {
+   "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+   "model": "y3d_book_b",
+   "x": 4.31,
+   "z": 3.03,
+   "y": 0.4,
+   "face": [
+    1,
+    0
+   ],
+   "yaw": 12,
+   "replaces": "coffee_decor"
+  },
+  {
+   "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+   "model": "y3d_book_c",
+   "x": 4.31,
+   "z": 3.03,
+   "y": 0.43000000000000005,
+   "face": [
+    1,
+    0
+   ],
+   "yaw": -20
+  },
+  {
+   "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+   "model": "y3d_cup_saucer",
+   "x": 4.48,
+   "z": 3.32,
+   "y": 0.4,
+   "face": [
+    1,
+    0
+   ]
+  },
+  {
+   "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+   "model": "y3d_candle",
+   "x": 4.28,
+   "z": 3.4,
+   "y": 0.4,
+   "face": [
+    1,
+    0
+   ]
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_pillow_texture",
+   "x": 3.18,
+   "z": 4.06,
+   "y": 0.459,
+   "face": [
+    1,
+    -0.25
+   ],
+   "roll": -14
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_pillow_loops",
+   "x": 3.26,
+   "z": 3.66,
+   "y": 0.464,
+   "face": [
+    1,
+    -0.1
+   ],
+   "roll": -16
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_pillow_leather",
+   "x": 3.2,
+   "z": 1.98,
+   "y": 0.456,
+   "face": [
+    1,
+    0.25
+   ],
+   "roll": -14,
+   "scale": 0.85
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_floorlamp_linen",
+   "x": 3.12,
+   "z": 4.59,
+   "y": 0.0,
+   "face": [
+    0,
+    -1
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "lights": [
+    [
+     0,
+     1.47,
+     0.12
+    ]
+   ],
+   "light": 0.25,
+   "light_cm": 3.0
+  },
+  {
+   "license": "CC BY 4.0 (Amazon Berkeley Objects) — указать автора",
+   "model": "abo_vase_geo",
+   "x": 1.05,
+   "z": 3.72,
+   "y": 0.786,
+   "face": [
+    0,
+    1
+   ],
+   "replaces": "vase"
+  },
+  {
+   "model": "ceramic_vase_02",
+   "license": "CC0",
+   "x": 5.74,
+   "z": 2.02,
+   "y": 0.55,
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "model": "ceramic_vase_04",
+   "license": "CC0",
+   "x": 0.6,
+   "z": 0.125,
+   "y": 1.768,
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "model": "wooden_cutting_board",
+   "license": "CC0",
+   "x": 1.65,
+   "z": 0.066,
+   "y": 0.912,
+   "face": [
+    0,
+    1
+   ],
+   "roll": 80
+  },
+  {
+   "model": "potted_plant_04",
+   "license": "CC0",
+   "x": 3.08,
+   "z": 0.16,
+   "y": 0.91,
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "model": "croissant",
+   "license": "CC0",
+   "x": 1.28,
+   "z": 3.36,
+   "y": 0.8175,
+   "face": [
+    0,
+    1
+   ],
+   "yaw": 35
+  },
+  {
+   "model": "wicker_basket_01",
+   "license": "CC0",
+   "x": 5.74,
+   "z": 3.92,
+   "y": 0.55,
+   "face": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "island": {
+  "x": 0.9,
+  "z": 1.99
+ },
+ "island_decor": {
+  "x": 1.12,
+  "z": 2.0
+ },
+ "art": {
+  "license": "Fab Standard License (Y-3D, Modern Living Room Interior Scene) — в рендерах и проектах можно, отдельно модели не раздавать и не продавать; веб-шоурум (модель уходит в браузер) — перепроверить лицензию",
+  "model": "y3d_arched_panel",
+  "x": 0.038,
+  "z": 4.15,
+  "y": 1.0,
+  "face": [
+   1,
+   0
+  ],
+  "_почему": "не по центру стола: в портрете столовой (CAM_05) по центру его закрывал подвес (проба 19.12)"
+ },
+ "_не_встали": "Проверено dry_v7.py 19.12.2026. Диван Y-3D «b» (почковидный, 2.63×1.50 м): даже вплотную к острову (проход 0.85 м) до журнального стола 0.25 м, надо 0.34 — оставлен диван ABO. Диван Y-3D «a» (изогнутый, 2.47×1.75 м): до стола 0.14 м — тоже нет. Кресло с бахромой (1.30×1.17 м, бахрома на полу ещё +0.27 м): упирается в журнальный стол (0.00 м) и ТВ-тумбу (0.17 м, надо 0.20) — оставлено кресло ABO. Торшер Y-3D (абажур 0.57 м): на месте торшера ABO задевает штору и пахиру, у дивана — кашпо — оставлен торшер ABO. Второй журнальный стол Y-3D (орех, 1.11×1.08 м) — места нет. Кухня Y-3D (2.81×0.65×2.53 м) — не наш план (у нас ряд 3.0 м + пенал 0.64 м и остров), не берём; в ней же розовые заглушки духовки.",
+ "_план": "Проходы: остров 1.8 м стоит у стены x = 0, до дивана 0.9 м. Двигаешь мебель — запусти dry_v7.py (для v8 с KALIT_SLOTS=furniture_slots_v8.json), он мерит проходы."
+}

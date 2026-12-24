@@ -1,0 +1,30 @@
+# -*- coding: utf-8 -*-
+"""Точки прогулки → веб. python walk_prep.py <папка с NN.png и NN_d.png> <сцена, напр. flat> <nodes.json> <walk.json> [MW=2048]
+Глубина: 16 бит в каналах R,G."""
+import sys, os, json, numpy as np, cv2
+src, scene, nodes, wmap = sys.argv[1:5]; MW = int(sys.argv[5]) if len(sys.argv) > 5 else 2048; MH = MW // 2
+out = os.path.join('web', 'walk', 'data', scene); os.makedirs(out, exist_ok=True)
+rd = lambda p, f: cv2.imdecode(np.fromfile(p, np.uint8), f)
+wr = lambda p, im, *q: cv2.imencode(os.path.splitext(p)[1], im, list(q))[1].tofile(p)
+N = json.load(open(nodes)); res = []
+for i, (x, z, h) in enumerate(N):
+    p = os.path.join(src, '%02d.png' % i); q = os.path.join(src, '%02d_d.png' % i)
+    if not (os.path.exists(p) and os.path.exists(q)):
+        print('нет точки', i); continue
+    im = rd(p, 1); wr(os.path.join(out, '%02d.jpg' % i), im, 1, 88, 2, 1); wr(os.path.join(out, '%02d_s.jpg' % i), cv2.resize(im, (1536, 768), interpolation=cv2.INTER_AREA), 1, 78)
+    d = rd(q, cv2.IMREAD_UNCHANGED).astype(np.float32) / 65535
+    if d.ndim == 3:
+        d = d[..., 0]
+    s = d if d.shape == (MH, MW) else cv2.resize(d, (MW, MH), interpolation=cv2.INTER_NEAREST); v = np.clip(np.maximum(s, .25 / 80) * 65535, 0, 65535).astype(np.uint16)
+    wr(os.path.join(out, '%02d_d.png' % i), np.dstack([np.zeros_like(v, np.uint8), (v & 255).astype(np.uint8), (v >> 8).astype(np.uint8)]))
+    res.append(dict(i=i, x=x, z=z, h=h))
+LINK = {                                                              # двери: где стоят, куда ведут, где окажемся и куда смотрим (градусы, + влево)
+    'liv': dict(start=[2.7, 7.4, -8], links=[dict(x=1.45, z=8.6, to='hal', at=[2.6, 4.8, 90], label='В прихожую'), dict(x=3.95, z=8.6, to='kit', at=[3.9, .9, 180], label='На кухню')]),
+    'kit': dict(start=[2.2, 7.4, 0], links=[dict(x=3.9, z=0, to='liv', at=[3.95, 7.8, 0], label='В гостиную')]),
+    'mas': dict(start=[4.8, 6.1, 20], links=[dict(x=6.6, z=5.35, to='hal', at=[2.53, 6.2, 0], label='В прихожую')]),
+    'ban': dict(start=[2.6, 4.7, 5], links=[dict(x=3.4, z=5.4, to='hal', at=[.87, 6.2, 0], label='В прихожую')]),
+    'hal': dict(start=[1.7, 6.2, 0], links=[dict(x=3.4, z=4.8, r=1.7, to='liv', at=[1.45, 7.8, 0], label='В гостиную'), dict(x=.87, z=7, to='ban', at=[3.4, 4.7, 0], label='В ванную'), dict(x=2.53, z=7, to='mas', at=[5.9, 5.35, 90], label='В спальню'), dict(x=1.7, z=0, to='street', at=[0, -4.4, 180], label='На улицу')]),
+    'street': dict(start=[-10.8, -1.2, -58, 14], links=[dict(x=0, z=-6.6, r=2.2, to='hal', at=[1.7, .9, 180], label='Войти в дом')])}
+json.dump(dict(mw=MW, **LINK.get(scene, {}), mh=MH, nodes=res, map=json.load(open(wmap))), open(os.path.join(out, 'scene.json'), 'w'))
+
+print(scene, len(res), 'точек')

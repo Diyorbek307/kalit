@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Проба 360°</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#15130f;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.hs{position:fixed;left:0;top:0;border:0;background:rgba(20,18,14,.62);color:#fff;font:600 15px/1 inherit;font-family:inherit;padding:14px 18px;border-radius:999px;cursor:pointer;will-change:transform}
+.hs:hover{background:rgba(20,18,14,.85)}.hs:focus-visible,.tabs button:focus-visible{outline:2px solid #F0B429;outline-offset:3px}
+.tabs{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:rgba(20,18,14,.62);padding:5px;border-radius:999px}
+.tabs button{border:0;background:none;color:#fff;font:600 15px/1 inherit;font-family:inherit;padding:13px 20px;border-radius:999px;cursor:pointer;white-space:nowrap}.tabs button[aria-pressed=true]{background:#F0B429;color:#15130f}
+.note{position:fixed;left:20px;top:calc(18px + env(safe-area-inset-top));font-size:13px;line-height:1.4;text-shadow:0 1px 6px rgba(0,0,0,.7);max-width:260px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#15130f;transition:opacity .4s}#load.off{opacity:0;pointer-events:none}
+</style></head><body><canvas id="c" aria-label="Круговой вид комнаты"></canvas>
+<p class="note">Внутренняя проба, чужая сцена Y-3D. Не для клиентов.</p>
+<div id="hs"></div><div class="tabs" id="tabs"></div><div id="load">Загружаю комнату…</div>
+<script>
+const R=[{n:'Гостиная',p:[-7.5,3.4,1.45],yaw:0,src:'@@A@@'},{n:'Кухня',p:[-7.97,-.62,1.5],yaw:180,src:'@@B@@'}];
+const c=document.getElementById('c'),g=c.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
+let yaw=0,pit=-4,fov=innerWidth<innerHeight?62:78,cur=0,mix=1,from=0,vy=0,vp=0,dirty=true;
+const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o};
+const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}'));
+g.attachShader(pr,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D A,B;uniform vec2 s;uniform float y,p,m;
+void main(){vec3 d=normalize(vec3(v.x*s.x,1.,v.y*s.y));float cp=cos(p),sp=sin(p);d=vec3(d.x,d.y*cp-d.z*sp,d.y*sp+d.z*cp);float cy=cos(y),sy=sin(y);d=vec3(d.x*cy+d.y*sy,-d.x*sy+d.y*cy,d.z);
+vec2 u=vec2(atan(d.x,d.y)/6.2831853+.5,.5-asin(clamp(d.z,-1.,1.))/3.14159265);gl_FragColor=vec4(mix(texture2D(A,u).rgb,texture2D(B,u).rgb,m),1.);}`));
+g.linkProgram(pr);g.useProgram(pr);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(pr,0,'a');g.vertexAttribPointer(g.getAttribLocation(pr,'a'),2,g.FLOAT,false,0,0);
+const U=n=>g.getUniformLocation(pr,n),uA=U('A'),uB=U('B'),uS=U('s'),uY=U('y'),uP=U('p'),uM=U('m'),D=Math.PI/180;
+const load=r=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{let s=i;const mx=g.getParameter(g.MAX_TEXTURE_SIZE);if(i.width>mx){s=document.createElement('canvas');s.width=mx;s.height=mx/2;s.getContext('2d').drawImage(i,0,0,mx,mx/2)}
+r.t=g.createTexture();g.bindTexture(g.TEXTURE_2D,r.t);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,s);for(const[k,v]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,v);ok()};i.onerror=no;i.src=r.src});
+const hs=document.getElementById('hs'),tabs=document.getElementById('tabs');
+R.forEach((r,i)=>{const t=document.createElement('button');t.textContent=r.n;t.onclick=()=>go(i,1);tabs.append(t);const h=document.createElement('button');h.className='hs';h.textContent=r.n;h.onclick=()=>go(i);hs.append(h);r.h=h;r.b=t});
+function go(i,face){if(i===cur)return;vy=vp=0;if(face)pit=-4;from=cur;cur=i;mix=matchMedia('(prefers-reduced-motion:reduce)').matches?1:0;if(face)yaw=R[i].yaw;mark()}
+function mark(){R.forEach((r,i)=>r.b.setAttribute('aria-pressed',i===cur));dirty=true}
+const P=new Map;let pd=0,lt=0;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);vy=vp=0};
+c.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const k=fov/innerHeight;lt=e.timeStamp;if(P.size===1){vy=-(e.clientX-o[0])*k;vp=(e.clientY-o[1])*k;yaw+=vy;pit+=vp}P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)fov*=pd/d;pd=d}dirty=true};
+c.onpointerup=c.onpointercancel=e=>{P.delete(e.pointerId);pd=0;if(e.timeStamp-lt>80)vy=vp=0};c.onwheel=e=>{e.preventDefault();fov+=e.deltaY*.03;dirty=true};
+addEventListener('keydown',e=>{const k={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(k){yaw+=k[0];pit+=k[1];dirty=true}});addEventListener('resize',()=>dirty=true);
+function draw(){if(!P.size&&(Math.abs(vy)+Math.abs(vp)>.02)){yaw+=vy;pit+=vp;vy*=.92;vp*=.92;dirty=true}if(mix<1){mix=Math.min(1,mix+.045);dirty=true}
+if(dirty){dirty=false;pit=Math.max(-80,Math.min(80,pit));fov=Math.max(35,Math.min(90,fov));const q=Math.min(devicePixelRatio||1,2),w=innerWidth*q|0,h=innerHeight*q|0;if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);const ty=Math.tan(fov*D/2),tx=ty*w/h;
+g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,R[from].t);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,R[cur].t);g.uniform1i(uA,0);g.uniform1i(uB,1);g.uniform2f(uS,tx,ty);g.uniform1f(uY,yaw*D);g.uniform1f(uP,pit*D);g.uniform1f(uM,mix);g.drawArrays(g.TRIANGLES,0,3);
+R.forEach((r,i)=>{if(i===cur){r.h.style.display='none';return}const a=R[cur].p,x0=r.p[0]-a[0],y0=r.p[1]-a[1],z0=-.75,cy=Math.cos(yaw*D),sy=Math.sin(yaw*D),X=x0*cy-y0*sy,Y=x0*sy+y0*cy,cp=Math.cos(pit*D),sp=Math.sin(pit*D),F=Y*cp+z0*sp,Z=-Y*sp+z0*cp;
+if(F<.1){r.h.style.display='none';return}r.h.style.display='';r.h.style.transform=`translate(${(X/F/tx+1)/2*innerWidth}px,${(1-Z/F/ty)/2*innerHeight}px) translate(-50%,-50%)`})}requestAnimationFrame(draw)}
+Promise.all(R.map(load)).then(()=>{mark();document.getElementById('load').className='off';draw()}).catch(()=>document.getElementById('load').textContent='Не получилось загрузить. Обновите страницу.');
+</script></body></html>

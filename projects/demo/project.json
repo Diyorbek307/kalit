@@ -1,0 +1,229 @@
+{
+  "name": "Demo Residence",
+  "city": "Ташкент",
+  "currency": "$",
+  "pricePerM2": 1000,
+  "floorHeight": 3,
+  "model": null,
+  "leadEndpoint": null,
+  "mortgage": {
+    "downPayment": 30,
+    "years": 15,
+    "rate": 18
+  },
+  "types": {
+    "1A": {
+      "rooms": 1,
+      "area": 42
+    },
+    "2A": {
+      "rooms": 2,
+      "area": 64
+    },
+    "3A": {
+      "rooms": 3,
+      "area": 86
+    },
+    "4A": {
+      "rooms": 4,
+      "area": 112
+    }
+  },
+  "towers": [
+    {
+      "id": "A",
+      "name": "Блок A",
+      "x": -46,
+      "z": 0,
+      "floors": 11,
+      "seed": 11,
+      "layout": [
+        {
+          "type": "2A",
+          "x": -8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "1A",
+          "x": 0,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "3A",
+          "x": 8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "3A",
+          "x": -8,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        },
+        {
+          "type": "1A",
+          "x": 0,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        },
+        {
+          "type": "2A",
+          "x": 8,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        }
+      ],
+      "model": "models/block-a.glb",
+      "modelRotation": 0,
+      "modelTopTrim": 0.06
+    },
+    {
+      "id": "B",
+      "name": "Блок B",
+      "x": 2,
+      "z": -4,
+      "floors": 14,
+      "seed": 23,
+      "layout": [
+        {
+          "type": "4A",
+          "x": -8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "2A",
+          "x": 0,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "3A",
+          "x": 8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "2A",
+          "x": -8,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        },
+        {
+          "type": "1A",
+          "x": 0,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        },
+        {
+          "type": "3A",
+          "x": 8,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        }
+      ],
+      "model": "models/block-b.glb",
+      "modelRotation": 0,
+      "modelTopTrim": 0.06
+    },
+    {
+      "id": "C",
+      "name": "Блок C",
+      "x": 42,
+      "z": 0,
+      "floors": 7,
+      "seed": 37,
+      "layout": [
+        {
+          "type": "3A",
+          "x": -8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "2A",
+          "x": 0,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "1A",
+          "x": 8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "view": true
+        },
+        {
+          "type": "4A",
+          "x": -8,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        },
+        {
+          "type": "2A",
+          "x": 0,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        },
+        {
+          "type": "1A",
+          "x": 8,
+          "z": -3.5,
+          "w": 8,
+          "d": 7
+        }
+      ],
+      "model": "models/block-c.glb",
+      "modelRotation": 0,
+      "modelTopTrim": 0.06
+    }
+  ],
+  "statusOverrides": {},
+  "credits": [
+    {
+      "text": "Блок A: saeedakbari, Sketchfab",
+      "license": "CC BY 4.0",
+      "url": "https://sketchfab.com/3d-models/residential-complex-modern-apartment-building-19ad467634dc419a9e4da3d27a3a3be6"
+    },
+    {
+      "text": "Блок B: saeedakbari, Sketchfab",
+      "license": "CC BY 4.0",
+      "url": "https://sketchfab.com/3d-models/residential-complex-modern-apartment-building-a5d20ec6cb3b4e02b4e55ecf89cf2145"
+    },
+    {
+      "text": "Блок C: saeedakbari, Sketchfab",
+      "license": "CC BY 4.0",
+      "url": "https://sketchfab.com/3d-models/residential-complex-modern-apartment-building-5f8d0f79b88e4bafb2ac1ce1c89691d1"
+    }
+  ],
+  "unreal": {
+    "note": "стрим включается, когда в .env задан UE_SIGNALLING"
+  }
+}

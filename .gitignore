@@ -1,0 +1,29 @@
+# секреты, база, журналы
+.env
+/data/
+logs/
+*.log
+# бизнес-расчёты и цены: только у себя
+founder/
+marketing/
+# чужие модели и текстуры: лицензии не разрешают раздавать файлы (авторы: assets-inbox/CREDITS.md)
+assets-inbox/*
+!assets-inbox/CREDITS.md
+models-src/
+web/models/
+web/textures/
+unreal/backup/
+# тяжёлое и черновое
+node_modules/
+__pycache__/
+.claude/
+*.blend
+*.blend1
+*.exr
+design/renders/*
+!design/renders/blender_v6/
+!design/renders/film/
+design/renders/film/chernovik*
+design/renders/film/proba*
+# прогулка: данные комнат добавим после съёмки в полном качестве
+web/walk/data/

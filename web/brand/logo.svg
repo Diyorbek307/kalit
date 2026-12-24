@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140" role="img" aria-label="Kalit">
+  <!-- горизонтальный логотип для тёмного фона: знак + слово -->
+  <g transform="translate(6 6) scale(0.25)">
+    <path d="M256 70 L356 150 V262 H156 V150 Z" fill="none" stroke="#F0B429" stroke-width="30" stroke-linejoin="round"/>
+    <circle cx="256" cy="178" r="24" fill="#F0B429"/>
+    <path d="M244 192 H268 L276 232 H236 Z" fill="#F0B429"/>
+    <rect x="241" y="262" width="30" height="182" rx="6" fill="#F0B429"/>
+    <rect x="266" y="364" width="50" height="28" rx="6" fill="#F0B429"/>
+    <rect x="266" y="410" width="36" height="26" rx="6" fill="#F0B429"/>
+  </g>
+  <text x="150" y="100" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="92" font-weight="800" letter-spacing="-3" fill="#F4F1EA">kalit</text>
+</svg>

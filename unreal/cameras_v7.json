@@ -1,0 +1,8 @@
+{
+ "_как": "Камеры v7. from/to — план (x, z) в метрах, height — высота, lens — фокусное, f — диафрагма, focus — точка резкости (x, y, z), portrait — кадр 4:5. to_height не задан = ровные вертикали.",
+ "CAM_01_Living": {"from": [5.7, 0.4], "to": [2.4, 4.6], "height": 1.2, "lens": 28, "f": 4, "focus": [3.6, 0.6, 2.6]},
+ "CAM_02_Kitchen": {"from": [2.35, 3.9], "to": [1.75, 0.3], "height": 1.25, "lens": 28, "f": 4, "focus": [1.12, 1.0, 2.0]},
+ "CAM_03_Window": {"from": [4.35, 0.8], "to": [2.7, 5.0], "height": 1.2, "lens": 28, "f": 4, "focus": [2.95, 0.7, 3.2]},
+ "CAM_04_SofaPortrait": {"from": [5.6, 1.1], "to": [3.8, 3.1], "height": 1.1, "lens": 30, "f": 4, "focus": [3.75, 0.5, 2.6], "portrait": true},
+ "CAM_05_DiningPortrait": {"from": [3.15, 3.6], "to": [1.15, 3.6], "height": 1.15, "lens": 32, "f": 4, "focus": [1.15, 0.9, 3.6], "portrait": true}
+}
