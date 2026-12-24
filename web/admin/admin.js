@@ -1,3 +1,5 @@
+import { setupSales } from './sales.js';
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATUS_RU = { free: 'Свободна', reserved: 'Бронь', sold: 'Продана' };
@@ -30,10 +32,17 @@ function toast(text) {
   toast.t = setTimeout(() => el.classList.add('hidden'), 2500);
 }
 
+const sales = setupSales({
+  api, esc, money, toast,
+  state: { me: () => me, apts: () => apts },
+  refresh: async () => { apts = await api('/apartments'); renderChess(); await loadLeads(); },
+});
+
 // ---------- вход ----------
 function showLogin() {
   $('app').classList.add('hidden');
   $('drawer').classList.add('hidden');
+  sales.close();
   $('login').classList.remove('hidden');
   $('loginProject').value = new URLSearchParams(location.search).get('p') || 'demo';
 }
@@ -56,6 +65,8 @@ $('tabs').onclick = (e) => {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'tab-' + b.dataset.tab));
   $('drawer').classList.add('hidden');
   if (b.dataset.tab === 'leads') loadLeads();
+  if (b.dataset.tab === 'sales') sales.load();
+  if (b.dataset.tab === 'report') sales.openReport();
   if (b.dataset.tab === 'settings') renderTelegram();
 };
 
@@ -117,6 +128,12 @@ function openDrawer(a) {
   $('dSub').textContent = `${tw?.name || a.tower} · ${a.floor} этаж · ${a.rooms} к. · ${a.area} м²`;
   $('dPrice').value = a.price;
   $('dMsg').textContent = '';
+  const deal = sales.dealOf(a.id);
+  $('dDeal').textContent = deal ? 'Открыть сделку' : 'Оформить бронь или продажу';
+  $('dDeal').classList.toggle('hidden', !deal && a.status === 'sold');
+  $('dDeal').onclick = () => { $('drawer').classList.add('hidden'); if (deal) sales.show(deal.id); else sales.create({ apartment: a.id }); };
+  $('dOffer').classList.toggle('hidden', a.status === 'sold');
+  $('dOffer').onclick = () => sales.offer(a);
   updatePick();
   $('drawer').classList.remove('hidden');
   document.querySelectorAll('.cell.sel').forEach((c) => c.classList.remove('sel'));
@@ -161,12 +178,18 @@ function renderLeads() {
       <td><a href="tel:${esc(l.phone.replace(/[^\d+]/g, ''))}">${esc(l.phone)}</a></td>
       <td>${l.price ? money(l.price) : '—'}</td>
       <td><select data-id="${l.id}">${opts}</select></td>
-      <td>${tg}</td></tr>`;
+      <td>${tg}</td>
+      <td>${l.status === 'done' || l.status === 'rejected' ? '' : `<button class="ghost" data-deal="${l.id}">Оформить</button>`}</td></tr>`;
   }).join('');
   const n = leads.filter((l) => l.status === 'new').length;
   $('leadsBadge').textContent = n;
   $('leadsBadge').classList.toggle('hidden', !n);
 }
+$('leadsBody').onclick = (e) => {
+  const b = e.target.closest('[data-deal]'); if (!b) return;
+  const lead = leads.find((l) => l.id === +b.dataset.deal);
+  sales.create({ apartment: lead.apartment_id, lead });
+};
 $('leadsBody').onchange = async (e) => {
   const s = e.target.closest('select'); if (!s) return;
   try {
@@ -259,6 +282,7 @@ async function start() {
   $('pLink').href = url;
   $('shareUrl').value = url;
   document.title = `${me.name} — Kalit`;
+  await sales.load();
   renderChess();
   loadLeads();
 }

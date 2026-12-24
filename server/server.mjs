@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { generateApartments } from '../web/shared/apartments.mjs';
+import { setupDeals } from './deals.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env необязателен */ }
@@ -18,7 +19,7 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replac
 const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/$/, '');
 const WEB = path.join(ROOT, 'web');
-const DATA = path.join(ROOT, 'data');
+const DATA = process.env.KALIT_DATA ? path.resolve(process.env.KALIT_DATA) : path.join(ROOT, 'data'); // KALIT_DATA — для проверок на копии базы
 const SECURE_COOKIE = PUBLIC_URL.startsWith('https://');
 const SESSION_DAYS = 7;
 const STATUSES = new Set(['free', 'reserved', 'sold']);
@@ -253,6 +254,8 @@ function proxyUnreal(req, res, url) {
 const routes = [];
 const route = (method, pattern, handler, opts = {}) => routes.push({ method, re: new RegExp('^' + pattern + '$'), handler, ...opts });
 
+const deals = setupDeals({ db, route, send, readJson });
+
 // публичное: данные ЖК для 3D-сайта
 route('GET', '/api/projects/([a-z0-9-]+)', (req, res, [slug]) => {
   const p = getProject(slug);
@@ -343,6 +346,7 @@ route('PATCH', '/api/admin/apartments/([A-Za-z0-9-]+)', async (req, res, [id], p
   const price = b.price === undefined ? apt.price : Math.round(Number(b.price));
   if (!STATUSES.has(status)) return send(res, 400, { error: 'Неверный статус' });
   if (!Number.isFinite(price) || price <= 0 || price > 1e10) return send(res, 400, { error: 'Неверная цена' });
+  if ((status !== apt.status || price !== apt.price) && deals.activeDeal(p.slug, id)) return send(res, 409, { error: 'По квартире есть сделка: статус и цену меняйте в разделе «Продажи»' });
   db.prepare('UPDATE apartments SET status = ?, price = ?, updated_at = ? WHERE project = ? AND id = ?').run(status, price, Date.now(), p.slug, id);
   send(res, 200, db.prepare('SELECT * FROM apartments WHERE project = ? AND id = ?').get(p.slug, id));
 }, { auth: true });

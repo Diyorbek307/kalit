@@ -33,6 +33,8 @@
       <nav class="tabs" id="tabs">
         <button data-tab="chess" class="on">Шахматка</button>
         <button data-tab="leads">Заявки <span class="pill hidden" id="leadsBadge"></span></button>
+        <button data-tab="sales">Продажи <span class="pill hidden" id="salesBadge"></span></button>
+        <button data-tab="report">Отчёт</button>
         <button data-tab="settings">Настройки</button>
       </nav>
       <button class="ghost" id="logout">Выйти</button>
@@ -59,11 +61,47 @@
         </div>
         <div class="table-wrap">
           <table class="leads">
-            <thead><tr><th>Дата</th><th>Квартира</th><th>Имя</th><th>Телефон</th><th>Цена</th><th>Статус</th><th title="Отправлено в Telegram">TG</th></tr></thead>
+            <thead><tr><th>Дата</th><th>Квартира</th><th>Имя</th><th>Телефон</th><th>Цена</th><th>Статус</th><th title="Отправлено в Telegram">TG</th><th></th></tr></thead>
             <tbody id="leadsBody"></tbody>
           </table>
           <div class="empty hidden" id="leadsEmpty">Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» на 3D-сайте.</div>
         </div>
+      </div>
+
+      <!-- продажи -->
+      <div class="tab hidden" id="tab-sales">
+        <div class="bar">
+          <div class="seg" id="dealFilter">
+            <button data-f="active" class="on">Действующие</button>
+            <button data-f="attention">Требуют внимания</button>
+            <button data-f="reserved">Бронь</button>
+            <button data-f="sold">Продажи</button>
+            <button data-f="cancelled">Отменённые</button>
+          </div>
+          <button class="primary" id="dealNew">Новая сделка</button>
+        </div>
+        <div class="table-wrap">
+          <table class="leads deals">
+            <thead><tr><th>Квартира</th><th>Покупатель</th><th>Менеджер</th><th>Цена</th><th>Оплачено</th><th>Статус</th></tr></thead>
+            <tbody id="dealsBody"></tbody>
+          </table>
+          <div class="empty hidden" id="dealsEmpty">Здесь пока пусто. Нажмите «Новая сделка» или выберите квартиру в шахматке.</div>
+        </div>
+      </div>
+
+      <!-- отчёт -->
+      <div class="tab hidden" id="tab-report">
+        <div class="bar no-print">
+          <div class="seg" id="rQuick">
+            <button data-p="month" class="on">Этот месяц</button>
+            <button data-p="prev">Прошлый месяц</button>
+            <button data-p="year">Год</button>
+            <button data-p="all">Всё время</button>
+          </div>
+          <div class="row"><input type="date" id="rFrom" aria-label="Начало периода"><input type="date" id="rTo" aria-label="Конец периода">
+            <a class="ghost" id="rCsv">Скачать Excel (CSV)</a><button class="ghost" id="rPrint">Печать или PDF</button></div>
+        </div>
+        <div id="rBody"></div>
       </div>
 
       <!-- настройки -->
@@ -105,7 +143,11 @@
     <div class="muted small" id="dPerM2"></div>
     <button class="primary" id="dSave">Сохранить</button>
     <div class="msg" id="dMsg"></div>
+    <button class="ghost" id="dDeal"></button>
+    <button class="ghost" id="dOffer">Предложение для клиента</button>
   </div>
+
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true"><div class="modal-card"><button class="close" id="modalClose" aria-label="Закрыть">✕</button><div id="modalBody"></div></div></div>
 
   <div class="toast hidden" id="toast"></div>
   <script type="module" src="admin.js"></script>
