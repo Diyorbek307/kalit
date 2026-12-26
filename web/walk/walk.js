@@ -15,7 +15,7 @@ const FS = `precision highp float;precision highp int;in vec3 w;out vec4 o;unifo
 const float PI=3.14159265359;
 vec2 uvOf(vec3 r){return vec2(atan(r.x,-r.z)/(2.*PI)+.5,.5+asin(clamp(r.y,-1.,1.))/PI);}
 float err(highp sampler2D s,ivec2 p,ivec2 z,float inv){p.x=(p.x+z.x)%z.x;p.y=clamp(p.y,0,z.y-1);vec4 t=texelFetch(s,p,0);return abs(max((t.r*255.*256.+t.g*255.)/65535.,.25/60.)-inv)/inv;}
-void one(sampler2D t,highp sampler2D s,vec3 c,float k,inout vec4 a,inout vec4 b){if(k<=0.)return;vec3 r=w-c;float d=length(r);r/=d;vec2 uv=uvOf(r);ivec2 z=textureSize(s,0);vec2 q=vec2(uv.x,1.-uv.y)*vec2(z)-.5;ivec2 p=ivec2(floor(q));float inv=.25/min(d,60.);
+void one(sampler2D t,highp sampler2D s,vec3 c,float k,inout vec4 a,inout vec4 b){if(k<=0.||a.a>k*150.)return;vec3 r=w-c;float d=length(r);r/=d;vec2 uv=uvOf(r);ivec2 z=textureSize(s,0);vec2 q=vec2(uv.x,1.-uv.y)*vec2(z)-.5;ivec2 p=ivec2(floor(q));float inv=.25/min(d,60.);
 vec2 f=fract(q);vec4 bw=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y)+1e-3;vec4 e=vec4(err(s,p,z,inv),err(s,p+ivec2(1,0),z,inv),err(s,p+ivec2(0,1),z,inv),err(s,p+ivec2(1,1),z,inv));
 float tol=.018+.02/min(d,60.),mn=min(min(e.x,e.y),min(e.z,e.w));vec4 g=bw*smoothstep(vec4(tol*2.6),vec4(tol),e);float W=dot(g,vec4(1.));vec4 h=W>1e-4?g/W:vec4(equal(e,vec4(mn)))/dot(vec4(equal(e,vec4(mn))),vec4(1.));
 vec2 c2=vec2(p)+.5+vec2(h.y+h.w,h.z+h.w),u2=mix(c2/vec2(z),vec2(uv.x,1.-uv.y),smoothstep(.93,1.,W));vec3 col=textureLod(t,vec2(u2.x,1.-u2.y),0.).rgb;   // у края предмета берём только точки, лежащие на нём самом
@@ -24,10 +24,29 @@ void main(){vec4 a=vec4(0.),b=vec4(.1,.09,.08,1e9);${R4.map(i => `one(t${i},d${i
 o=vec4(mix(b.rgb,a.rgb/max(a.a,1e-9),smoothstep(0.,1e-4,a.a)),1.);}`;
 const U = { c: { value: R4.map(() => new T.Vector3()) }, wt: { value: R4.map(() => 0) } }; R4.forEach(i => { U['t' + i] = { value: null }; U['d' + i] = { value: null }; });
 const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, side: T.DoubleSide, vertexShader: 'out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: FS });
-const room = new T.Mesh(new T.BufferGeometry(), mat), far = new T.Mesh(new T.SphereGeometry(79, 48, 32), mat); room.frustumCulled = far.frustumCulled = false; scene.add(room, far);
+const room = new T.Group(), far = new T.Mesh(new T.SphereGeometry(79, 48, 32), mat); far.frustumCulled = false; far.renderOrder = 1e6; scene.add(room, far);
+// форма режется на куски 1,25 м: рисуем только то, что в кадре и не за стеной, от ближнего к дальнему
+let seenAt = '';
+function split(V, I, st, x0, z0) {
+  const nt = I.length / 3, key = new Int32Array(nt), top = V.reduce((a, q) => q > a ? q : a, 1), CH = Math.max(1.25, top * st / 14), lim = CH * 1.3 / st, W = Math.floor(top * st / CH) + 1;
+  const cnt = new Map(); for (let t = 0; t < nt; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3, ax = V[a], bx = V[b], cx = V[c], az = V[a + 2], bz = V[b + 2], cz = V[c + 2];
+    const wide = Math.max(ax, bx, cx) - Math.min(ax, bx, cx) > lim || Math.max(az, bz, cz) - Math.min(az, bz, cz) > lim, k = wide ? -1 : Math.floor((ax + bx + cx) / 3 * st / CH) + W * Math.floor((az + bz + cz) / 3 * st / CH); key[t] = k; cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const pos = new T.BufferAttribute(V, 3), at = new Map(), out = new Map(); for (const [k, n] of cnt) { out.set(k, new Uint32Array(n * 3)); at.set(k, 0); }
+  for (let t = 0; t < nt; t++) { const k = key[t], a = out.get(k); let o = at.get(k); a[o++] = I[t * 3]; a[o++] = I[t * 3 + 1]; a[o++] = I[t * 3 + 2]; at.set(k, o); }
+  return [...out].map(([k, ix]) => { const lo = [1e9, 1e9, 1e9], hi = [0, 0, 0]; for (const i of ix) for (let c = 0; c < 3; c++) { const q = V[i * 3 + c]; if (q < lo[c]) lo[c] = q; if (q > hi[c]) hi[c] = q; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', pos); g.setIndex(new T.BufferAttribute(ix, 1)); g.boundingSphere = new T.Sphere(new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
+    const m = new T.Mesh(g, mat); m.userData = { big: k < 0, box: [x0 + lo[0] * st, x0 + hi[0] * st, z0 + lo[2] * st, z0 + hi[2] * st] }; return m; });
+}
+function cull() { // какие куски видны отсюда: лучи по плану стен, двери открыты
+  const k = Math.round(eye.x * 5) + ',' + Math.round(eye.z * 5); if (k === seenAt) return; seenAt = k; const G = M.solid, C = .5, W = Math.ceil(M.nx * M.step / C) + 2, H = Math.ceil(M.nz * M.step / C) + 2, hit = new Uint8Array(W * H), A = x => Math.floor((x - M.x0) / C) + 1, B = z => Math.floor((z - M.z0) / C) + 1;
+  if (G) for (const [ox, oz] of [[0, 0], [.13, .13], [-.13, .13], [.13, -.13], [-.13, -.13]]) for (let a = 0; a < 240; a++) { const dx = Math.cos(a * Math.PI / 120) * M.step, dz = Math.sin(a * Math.PI / 120) * M.step; let x = eye.x + ox, z = eye.z + oz, in_ = 0;
+    for (let i = 0; i < 500; i++) { const c = A(x), d = B(z); if (c < 0 || d < 0 || c >= W || d >= H) break; hit[d * W + c] = 1; if (G[Math.floor((z - M.z0) / M.step)]?.[Math.floor((x - M.x0) / M.step)] !== '0') { if (i > 5 && ++in_ > 2) break; } x += dx; z += dz; } }
+  for (const m of room.children) { const [a, b, c, d] = m.userData.box; let on_ = m.userData.big || !G; for (let i = Math.max(0, A(a)); i <= Math.min(W - 1, A(b)) && !on_; i++) for (let j = Math.max(0, B(c)); j <= Math.min(H - 1, B(d)); j++) if (hit[j * W + i]) { on_ = true; break; }
+    m.visible = on_; m.renderOrder = m.userData.big ? 5e5 : Math.hypot(Math.max(a - eye.x, 0, eye.x - b), Math.max(c - eye.z, 0, eye.z - d)); }
+}
 async function shape(q) {
-  const b = await (await fetch(q + 'mesh.bin')).arrayBuffer(), h = new DataView(b), nv = h.getUint32(4, true), ni = h.getUint32(8, true), st = h.getFloat32(12, true); let o = 28; const V = new Uint16Array(b, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(V, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(b, o, ni), 1)); return () => { room.geometry.dispose(); room.geometry = g; room.scale.setScalar(st); room.position.set(h.getFloat32(16, true), h.getFloat32(20, true), h.getFloat32(24, true)); room.updateMatrixWorld(); };
+  const gz = globalThis.DecompressionStream && await fetch(q + 'mesh.bin.gz').then(r => r.ok ? r : null, () => null), b = await (gz ? new Response(gz.body.pipeThrough(new DecompressionStream('gzip'))) : await fetch(q + 'mesh.bin')).arrayBuffer(), h = new DataView(b), nv = h.getUint32(4, true), ni = h.getUint32(8, true), st = h.getFloat32(12, true); let o = 28; const V = new Uint16Array(b, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
+  const parts = split(V, new Uint32Array(b, o, ni), st, h.getFloat32(16, true), h.getFloat32(24, true)); return () => { for (const m of room.children) m.geometry.dispose(); room.clear(); room.add(...parts); seenAt = ''; room.scale.setScalar(st); room.position.set(h.getFloat32(16, true), h.getFloat32(20, true), h.getFloat32(24, true)); room.updateMatrixWorld(); };
 }
 
 // ---------- загрузка: у всех точек лёгкая версия, у ближайших — полная
@@ -35,28 +54,47 @@ const mk = (img, near) => { const t = new T.Texture(img); t.colorSpace = T.NoCol
 async function bmp(u, flip) { const b = await (await fetch(D + u)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: flip ? 'flipY' : 'none' }); }
 const id = n => String(n.i).padStart(2, '0'), MAXT = R.capabilities.maxTextureSize;
 async function load(n) { if (n.p) return n.p; const own = NODES; return n.p = Promise.all([bmp(id(n) + '_s.jpg', true), bmp(id(n) + '_d.png', false)]).then(([a, d]) => { if (own !== NODES) return; n.lo = mk(a); n.dep = mk(d, true); R.initTexture(n.lo); R.initTexture(n.dep); n.ok = true; }); }
+// большой снимок уходит в видеокарту полосками, по одной за кадр: без запинок на ходу
+const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+async function strips(b, alive) {
+  const w = b.width, h = b.height, t = new T.DataTexture(null, w, h), g = R.getContext(), H = 256; t.colorSpace = T.NoColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; R.initTexture(t);
+  for (let y = 0; y < h; y += H) {
+    const k = Math.min(H, h - y), s = await createImageBitmap(b, 0, y, w, k, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); await frame(); if (!alive()) { t.dispose(); return null; }
+    R.state.activeTexture(g.TEXTURE0); R.state.bindTexture(g.TEXTURE_2D, R.properties.get(t).__webglTexture); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.pixelStorei(g.UNPACK_ALIGNMENT, 4); g.texSubImage2D(g.TEXTURE_2D, 0, 0, y, w, k, g.RGBA, g.UNSIGNED_BYTE, s); s.close();
+  }
+  b.close(); return t;
+}
 let busy = 0; const KEEP = TOUCH ? 3 : 6;
-async function full(n) { if (n.hi || n.hq || busy > 1) return; n.hq = true; busy++; try { let b = await bmp(id(n) + '.jpg', true); if (b.width > MAXT) b = await createImageBitmap(b, { resizeWidth: MAXT, resizeHeight: MAXT / 2 }); if (NODES.includes(n)) { n.hi = mk(b); R.initTexture(n.hi); } } finally { busy--; n.hq = false; } }
+async function full(n) { if (n.hi || n.hq || busy > 1) return; n.hq = true; busy++; try { let b = await bmp(id(n) + '.jpg', true); if (b.width > MAXT) b = await createImageBitmap(b, { resizeWidth: MAXT, resizeHeight: MAXT / 2 }); const t = NODES.includes(n) && await strips(b, () => NODES.includes(n)); if (t) n.hi = t; } finally { busy--; n.hq = false; } }
 
 // ---------- проходимость и видимость
 const cell = (x, z) => { const i = Math.floor((x - M.x0) / M.step), j = Math.floor((z - M.z0) / M.step); return i < 0 || j < 0 || i >= M.nx || j >= M.nz ? '1' : M.rows[j][i]; };
 const free = (x, z) => cell(x, z) === '0';
-const wall = (ax, az, bx, bz) => { if (!M.walls) return false; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .05); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (M.walls.some(w => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; } return false; };
+const wall = (ax, az, bx, bz) => { const G = M.solid; if (G) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .06); for (let i = 1; i < n; i++) if (G[Math.floor((az + (bz - az) * i / n - M.z0) / M.step)]?.[Math.floor((ax + (bx - ax) * i / n - M.x0) / M.step)] === '1') return true; return false; } if (!M.walls) return false; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .05); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (M.walls.some(w => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; } return false; };
 const map = $('#map'), mc = map.getContext('2d'), v = new T.Vector2(); const P = new T.Vector3(); let yaw = 0, pitch = 0, speed = 0, bob = 0;
 async function open(name, at) {
   const old = NODES, q = `data/${name}/`, d = await (await fetch(q + 'scene.json')).json(), put = await shape(q); SC = name; D = q; S = d; M = d.map; NODES = d.nodes; put(); LINKS = []; Promise.all((d.links || []).map(l => fetch(`data/${l.to}/scene.json`, { method: 'HEAD' }).then(r => r.ok ? l : null, () => null))).then(a => { if (S === d) LINKS = a.filter(Boolean); }); near = null;
   const a = at || d.start || [NODES[0].x, NODES[0].z, 0]; P.set(a[0], 0, a[1]); yaw = (a[2] || 0) * Math.PI / 180; pitch = (a[3] || 0) * Math.PI / 180; v.set(0, 0);
   if (!free(P.x, P.z)) { let b = 1e9, x0 = P.x, z0 = P.z; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (M.rows[j][i] === '0') { const x = M.x0 + (i + .5) * M.step, z = M.z0 + (j + .5) * M.step, e = Math.hypot(x - x0, z - z0); if (e < b) { b = e; P.x = x; P.z = z; } } }
   map.width = M.nx * 2; map.height = M.nz * 2; for (const n of old) for (const k of ['hi', 'lo', 'dep']) n[k]?.dispose?.();
-  const o = [...NODES].sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); await Promise.all(o.slice(0, 4).map(load)); (async () => { for (const n of o) { if (NODES !== d.nodes) return; await load(n); } })();
+  const o = [...NODES].sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); await Promise.all(o.slice(0, 4).map(load)); if (NODES.length > POOL) stream(d.nodes); else (async () => { for (const n of o) { if (NODES !== d.nodes) return; await load(n); } })();
+}
+// большая квартира: в памяти только ближайшие точки, остальные подгружаются по дороге
+const POOL = TOUCH ? 12 : 26, dist = n => Math.hypot(n.x - P.x, n.z - P.z) * (wall(n.x, n.z, P.x, P.z) ? 1.8 : 1);
+async function stream(own) {
+  while (NODES === own) {
+    const o = own.map(n => ({ n, d: dist(n) })).sort((a, b) => a.d - b.d), next = o.slice(0, POOL).find(q => !q.n.ok);
+    for (const { n } of o.slice(POOL + 4)) if (n.ok) { for (const k of ['hi', 'lo', 'dep']) { n[k]?.dispose?.(); n[k] = null; } n.ok = false; n.p = null; }
+    if (next) { try { await load(next.n); } catch { next.n.p = null; await new Promise(r => setTimeout(r, 1500)); } } else await new Promise(r => setTimeout(r, 300));
+  }
 }
 let moving = false;
-async function go(l) { if (moving) return; moving = true; $('#fade').classList.add('on'); await new Promise(r => setTimeout(r, 360)); try { await open(l.to, l.at); } finally { $('#fade').classList.remove('on'); moving = false; } }
-function move(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .03)); for (let i = 0; i < n; i++) { const x = P.x + dx / n, z = P.z + dz / n; if (free(x, z)) { P.x = x; P.z = z; } else if (free(x, P.z)) P.x = x; else if (free(P.x, z)) P.z = z; } }
+async function go(l) { if (moving) return; moving = true; $('#fade').classList.add('on'); await new Promise(r => setTimeout(r, 360)); try { await open(l.to, l.at); drop(); L.ok = false; asked = 0; ask(); } finally { $('#fade').classList.remove('on'); moving = false; } }
+function move(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .03)); for (let i = 0; i < n; i++) { const x = P.x + dx / n, z = P.z + dz / n; if (free(x, z)) { P.x = x; P.z = z; } else if (Math.abs(dx) > Math.abs(dz) * .35 && free(x, P.z)) P.x = x; else if (Math.abs(dz) > Math.abs(dx) * .35 && free(P.x, z)) P.z = z; else { const l = Math.hypot(dx, dz) / n, h = Math.atan2(dz, dx); for (const t of [.4, -.4, .8, -.8, 1.2, -1.2]) { const u = P.x + Math.cos(h + t) * l * Math.cos(t), w = P.z + Math.sin(h + t) * l * Math.cos(t); if (free(u, w) && free(u + Math.cos(h + t) * .06, w + Math.sin(h + t) * .06)) { P.x = u; P.z = w; break; } } } } }
 
 const eye = new T.Vector3(), ahead = new T.Vector3();
 function pick() { // три ближайшие точки; вес падает до нуля раньше, чем точка выпадает из тройки — без скачков
-  cam.getWorldPosition(eye);
+  cam.getWorldPosition(eye); cull();
   const a = NODES.map(n => ({ n, d: Math.max(.02, Math.hypot(n.x - eye.x, n.z - eye.z, (n.h - eye.y) * .7) * (wall(n.x, n.z, eye.x, eye.z) ? 6 : 1)) })).sort((u, v) => u.d - v.d);
    a.slice(0, KEEP - 1).forEach(o => o.n.ok && full(o.n)); a.slice(KEEP + 1).forEach(o => { if (o.n.hi) { o.n.hi.dispose(); o.n.hi = null; } });
   const ok = a.filter(o => o.n.ok); if (!ok.length) return; const r = ok.slice(0, NEAR), lim = ok[NEAR] ? 1 / ok[NEAR].d : 0;   // вес падает до нуля раньше, чем точка выпадает из набора: без скачков
@@ -76,7 +114,9 @@ cv.addEventListener('pointerdown', e => { if (!on) return; if (e.pointerType ===
 addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { look(e.clientX - drag.x, e.clientY - drag.y, .0042); drag.x = e.clientX; drag.y = e.clientY; } if (jt && e.pointerId === jt.id) { let x = (e.clientX - jt.x) / 50, y = (e.clientY - jt.y) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; $('#joy i').style.transform = `translate(${x * 44}px,${y * 44}px)`; } });
 const up = e => { if (drag && e.pointerId === drag.id) drag = null; if (jt && e.pointerId === jt.id) { jt = null; joy.x = joy.y = 0; $('#joy').style.display = 'none'; $('#joy i').style.transform = ''; } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
 
-function drawMap() { mc.clearRect(0, 0, map.width, map.height); mc.fillStyle = 'rgba(244,239,230,.82)'; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (M.rows[j][i] === '0') mc.fillRect(i * 2, j * 2, 2, 2); const x = (P.x - M.x0) / M.step * 2, y = (P.z - M.z0) / M.step * 2; mc.fillStyle = '#a5461f'; mc.beginPath(); mc.arc(x, y, 6, 0, 7); mc.fill(); mc.beginPath(); mc.moveTo(x, y); mc.arc(x, y, 22, -yaw - Math.PI / 2 - .5, -yaw - Math.PI / 2 + .5); mc.globalAlpha = .4; mc.fill(); mc.globalAlpha = 1; }
+let plan = null, planOf = null;
+function drawPlan() { planOf = M; plan = document.createElement('canvas'); plan.width = map.width; plan.height = map.height; const c = plan.getContext('2d'); for (const [g, col] of M.solid ? [[M.solid, 'rgba(244,239,230,.3)'], [M.rows, 'rgba(244,239,230,.6)']] : [[M.rows, 'rgba(244,239,230,.82)']]) { c.fillStyle = col; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (g[j][i] === '0') c.fillRect(i * 2, j * 2, 2, 2); } map.style.width = M.nx > 250 ? (innerWidth < 600 ? '132px' : '210px') : ''; }
+function drawMap() { if (planOf !== M) drawPlan(); mc.clearRect(0, 0, map.width, map.height); mc.drawImage(plan, 0, 0); const rm = (S.rooms || []).find(q => q.rects.some(r => P.x > r[0] && P.x < r[1] && P.z > r[2] && P.z < r[3])), nm = $('#room'); if (rm ? nm.textContent !== rm.name : !S.rooms && nm.textContent) nm.textContent = rm ? rm.name : ''; const x = (P.x - M.x0) / M.step * 2, y = (P.z - M.z0) / M.step * 2; mc.fillStyle = '#a5461f'; mc.beginPath(); mc.arc(x, y, 6, 0, 7); mc.fill(); mc.beginPath(); mc.moveTo(x, y); mc.arc(x, y, 22, -yaw - Math.PI / 2 - .5, -yaw - Math.PI / 2 + .5); mc.globalAlpha = .4; mc.fill(); mc.globalAlpha = 1; }
 
 let last = performance.now(), snap = false, fr = 0, slow = 0, seen = 0, vrA = false; const fw = new T.Vector3();
 function tick(t) {
@@ -95,15 +135,46 @@ function tick(t) {
   if (on && !document.hidden && t - seen < 500) { slow = dt > 1 / 32 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5 && pr > .8) { pr *= .8; R.setPixelRatio(pr); size(); slow = 0; } } seen = t;   // слабая видеокарта: чуть ниже разрешение
   rig.position.set(P.x, 0, P.z);
   if (xr) { rig.rotation.y = yaw; } else { rig.rotation.y = 0; const still = matchMedia('(prefers-reduced-motion:reduce)').matches; cam.position.set(0, EYE + (still ? 0 : Math.sin(bob * 2) * .011 * speed), 0); cam.rotation.set(pitch, yaw, still ? 0 : Math.sin(bob) * .0016 * speed); }
-  rig.updateMatrixWorld(); pick(); R.render(scene, cam); if (on && fr++ % 6 === 0 && !xr) drawMap();
+  rig.updateMatrixWorld(); pick(); R.render(scene, cam); if (!xr) live(t); if (on && fr++ % 6 === 0 && !xr) drawMap();
+}
+// ---------- живой Blender: остановился — приходит настоящий кадр Cycles с этого же места
+const shot = $('#shot'), tag = $('#tag'), who = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+const L = { ok: false, key: '', since: 0, job: 0, id: null, sent: '', log: [] }; const say = (s, on_) => { tag.textContent = s; tag.classList.toggle('on', !!on_); };
+let asked = 0; const NOTE = { loading: 'Blender открывает комнату…', busy: 'Blender занят другой комнатой' };
+async function ask() {
+  if (document.hidden || Date.now() - asked < 900) return; asked = Date.now(); const r = SC, was = L.ok;
+  let st = 'off'; try { st = (await (await fetch(`/api/live/status?room=${r}&client=${who}`)).json()).state || 'off'; } catch {}
+  if (r !== SC) return; L.ok = st === 'ready'; L.st = st; if (L.ok && !was) L.key = ''; if (!L.ok && !L.sent) say(on ? NOTE[st] || '' : '', st === 'loading'); else if (L.ok && !was) say('');
+}
+setInterval(() => { if (L.ok ? Date.now() - asked > 9000 : Date.now() - asked > (L.st === 'off' ? 9000 : 2000)) ask(); }, 500); document.addEventListener('visibilitychange', ask);
+function drop() { L.job++; L.sent = ''; shot.classList.remove('on'); if (L.id) { fetch('/api/live/cancel/' + L.id, { method: 'POST', keepalive: true }).catch(() => {}); L.id = null; } if (L.ok) say(''); }
+function live(t) {
+  const q = cam.quaternion, key = [SC, eye.x, eye.y, eye.z, q.x, q.y, q.z, q.w, cam.aspect].map(n => typeof n === 'number' ? n.toFixed(4) : n).join();
+  if (key !== L.key) { L.key = key; L.since = t; if (L.sent) drop(); return; }
+  if (on && !moving && L.ok && !L.sent && t - L.since > 280) { L.sent = key; render(++L.job); }
+}
+async function render(job) {
+  const t0 = performance.now(), k = Math.min(1, Math.sqrt(1600 * 900 / (innerWidth * innerHeight * devicePixelRatio ** 2))) * devicePixelRatio, even = n => Math.max(160, Math.round(n / 2) * 2);
+  say('Blender снимает кадр…', true);
+  try {
+    const r = await fetch('/api/live/shot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: who, room: SC, x: eye.x, y: eye.y, z: eye.z, yaw, pitch, fov: cam.fov, w: even(innerWidth * k), h: even(innerHeight * k) }) }), j = await r.json();
+    if (job !== L.job) { if (j.id) fetch('/api/live/cancel/' + j.id, { method: 'POST' }).catch(() => {}); return; } if (!r.ok) throw new Error(j.error); L.id = j.id;
+    for (let i = 0, end = false; !end; i++) {
+      const p = await fetch(`/api/live/shot/${j.id}/${i}`); if (job !== L.job) return; if (!p.ok) throw new Error((await p.json()).error);
+      end = p.headers.get('X-Last') === '1'; const u = URL.createObjectURL(await p.blob()), im = new Image(); im.src = u; await im.decode(); if (job !== L.job) return URL.revokeObjectURL(u);
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); shot.append(c); c.getBoundingClientRect(); c.classList.add('on'); shot.classList.add('on');
+      setTimeout(() => { while (shot.firstChild !== c && c.parentNode === shot) shot.firstChild.remove(); }, 420);
+      const s = ((performance.now() - t0) / 1000).toFixed(1); L.log.push([i, +s]); say(end ? `Кадр Blender, ${s.replace('.', ',')} с` : 'Blender уточняет кадр…', !end);
+    }
+  } catch (e) { if (job === L.job) { say(e.message || 'Blender не ответил'); L.ok = false; asked = 0; setTimeout(() => { if (job === L.job) L.sent = ''; }, 3000); } }
 }
 const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 82 : 66; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
-await open(Q.get('scene') || 'street', Q.get('at')?.split(',').map(Number)); R.setAnimationLoop(tick);
+await open(Q.get('scene') || 'street', Q.get('at')?.split(',').map(Number)); ask(); R.setAnimationLoop(tick);
 const how = TOUCH ? 'Левый палец — идти, правый — смотреть по сторонам.' : 'Идти: W A S D или стрелки. Смотреть: мышь. Быстрее: Shift. Выйти: Esc.';
 $('#msg').textContent = how; $('#go').disabled = false;
 const enter = () => { on = true; $('#start').classList.add('hide'); $('#map').style.display = 'block'; $('#dot').classList.toggle('hide', TOUCH); const h = $('#hud'); h.textContent = how; h.classList.remove('hide'); setTimeout(() => h.style.opacity = 0, 6000); };
 $('#go').onclick = () => { enter(); if (!TOUCH) cv.requestPointerLock?.()?.catch?.(() => {}); };
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (!ok) return; const b = $('#vr'); b.classList.remove('hide'); b.onclick = async () => { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] }); enter(); await R.xr.setSession(s); s.addEventListener('end', () => size()); }; }).catch(() => {});
 $('#act').onclick = () => near && go(near);
-window.__walk = { P, look, enter, K, open, go, get pr() { return pr; }, get SC() { return SC; }, get near() { return near; }, get yaw() { return yaw; }, set yaw(x) { yaw = x; }, get NODES() { return NODES; } };
+window.__walk = { L, R, room, scene, cull, pick, P, look, enter, K, open, go, get pr() { return pr; }, get SC() { return SC; }, get near() { return near; }, get yaw() { return yaw; }, set yaw(x) { yaw = x; }, get NODES() { return NODES; } };

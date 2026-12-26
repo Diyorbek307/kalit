@@ -18,10 +18,16 @@ for j in range(nz):
                 h = loc.z - .002; continue
             break
         occ[j, i] = not ok
+solid = None
+if a.get('plan'):                                                    # квартира целиком: ходить можно только внутри комнат и дверей плана, остальное — стены
+    D = json.load(open(a['plan'], encoding='utf-8')); rects = [r for v in D['rooms'] for r in v['rects']] + [v['rect'] for v in D['doors'] if v['to'] != 'вход']
+    X_, Z_ = np.meshgrid(x0 + (np.arange(nx) + .5) * s, z0 + (np.arange(nz) + .5) * s); solid = np.ones((nz, nx), bool)
+    for r in rects: solid &= ~((X_ > r[0] - 1e-6) & (X_ < r[1] + 1e-6) & (Z_ > r[2] - 1e-6) & (Z_ < r[3] + 1e-6))
+    occ |= solid
 k = int(math.ceil(R / s)); big = occ.copy(); P = np.pad(occ, k, constant_values=True)
 for dj in range(-k, k + 1):
     for di in range(-k, k + 1):
         if math.hypot(di, dj) * s <= R:
             big |= P[k + dj:k + dj + nz, k + di:k + di + nx]
-json.dump(dict(x0=x0, z0=z0, step=s, nx=nx, nz=nz, rows=[''.join('1' if v else '0' for v in r) for r in big]), open(a['out'], 'w'))
+json.dump(dict(x0=x0, z0=z0, step=s, nx=nx, nz=nz, rows=[''.join('1' if v else '0' for v in r) for r in big], **({} if solid is None else dict(solid=[''.join('1' if v else '0' for v in r) for r in solid]))), open(a['out'], 'w'))
 print('свободно %.1f м²' % ((~big).sum() * s * s)); [print(''.join('#' if o else ('.' if b else ' ') for o, b in zip(r1, r2))) for r1, r2 in zip(occ[::3], big[::3])]

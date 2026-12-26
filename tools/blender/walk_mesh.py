@@ -63,4 +63,5 @@ lo, hi = V.min(0), V.max(0); st = max(.0005, float((hi - lo).max()) / 65000); q 
 u, inv = np.unique(q[:, 0] << 34 | q[:, 1] << 17 | q[:, 2], return_inverse=True); q = np.stack([u >> 34, (u >> 17) & 131071, u & 131071], 1); I = inv.reshape(-1)[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
 with open(a['out'], 'wb') as f:
     f.write(b'KWM1' + struct.pack('<II4f', len(q), I.size, st, *map(float, lo)) + q.astype('<u2').tobytes()); f.write(b'\0' * (-f.tell() % 4)); f.write(I.astype('<u4').tobytes())
+import gzip; open(a['out'] + '.gz', 'wb').write(gzip.compress(open(a['out'], 'rb').read(), 9))
 big.sort(reverse=True); print('исходно %.2f млн, стало %.2f млн треугольников, вершин %d, шаг %.2f мм' % (tot0 / 1e6, len(I) / 1e6, len(q), st * 1000), big[:8])

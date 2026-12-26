@@ -12,6 +12,7 @@ import { generateApartments } from '../web/shared/apartments.mjs';
 import { setupDeals } from './deals.mjs';
 import { setupTeam, setupReminders, addColumn } from './team.mjs';
 import { setupCatalog } from './catalog.mjs';
+import { setupLive } from './live.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env необязателен */ }
@@ -265,6 +266,7 @@ const team = setupTeam({ db, route, send, readJson, limited, ipOf, hashPassword,
 const catalog = setupCatalog({ db, route, send, readJson, limited, ipOf, dataDir: DATA });
 const deals = setupDeals({ db, route, send, readJson, team, catalog });
 setupReminders({ db, route, send, readJson, digest: deals.digest, tg, esc, publicUrl: PUBLIC_URL });
+setupLive({ route, send, readJson, limited, ipOf, dataDir: DATA, rooms: Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/blender/live/rooms.json'), 'utf8'))) });
 addColumn(db, 'leads', 'manager', 'TEXT'); // чей покупатель, если пришёл по личной ссылке
 
 // публичное: данные ЖК для 3D-сайта

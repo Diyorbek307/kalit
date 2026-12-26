@@ -160,4 +160,4 @@ if a.get('shots'):                                               # фильм: s
             o = '%s/%s_%04d.exr' % (a['dir'], nm, i + 1)
             if os.path.exists(o) or os.path.exists(o[:-3] + 'png') or os.path.exists(o[:-3] + 'jpg'):
                 continue
-            fr = g0 + i * tk; sc.frame_set(int(fr // 1), subframe=fr % 1); cy.seed = i; sc.render.filepath = o; t = time.time(); bpy.ops.render.render(write_still=True); print('КАДР', nm, i + 1, round(time.time() - t, 1), 'с', flush=True)
+            fr = g0 + i * tk + float(a.get('nudge', 0)); sc.frame_set(int(fr // 1), subframe=fr % 1); cy.seed = i; sc.render.filepath = o; t = time.time(); bpy.ops.render.render(write_still=True); print('КАДР', nm, i + 1, round(time.time() - t, 1), 'с', flush=True)

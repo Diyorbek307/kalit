@@ -13,10 +13,13 @@ button:focus-visible{outline:3px solid var(--br);outline-offset:2px}button[disab
 #joy{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(20,17,14,.22);display:none;pointer-events:none}#joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(244,239,230,.8)}
 #map{position:fixed;left:auto;right:16px;top:max(16px,env(safe-area-inset-top));width:132px;background:rgba(20,17,14,.5);display:none}
 @media(max-width:600px){#map{width:84px;right:12px}}
+#shot{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .12s}#shot.on{opacity:1}#shot canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}#shot canvas.on{opacity:1}
+#tag{position:fixed;right:18px;bottom:max(16px,env(safe-area-inset-bottom));font-size:14px;text-shadow:0 1px 6px #000;pointer-events:none}#tag.on::before{content:'';display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--br);animation:p 1s infinite alternate}@keyframes p{to{opacity:.25}}
 .hide{display:none!important}
+#room{position:fixed;right:16px;top:calc(max(16px,env(safe-area-inset-top)) + 134px);font-size:15px;text-shadow:0 1px 6px #000;pointer-events:none}@media(max-width:600px){#room{top:calc(max(16px,env(safe-area-inset-top)) + 86px);right:12px}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
-<canvas id="c"></canvas><div id="dot" class="hide"></div><canvas id="map"></canvas><div id="joy"><i></i></div>
+<canvas id="c"></canvas><div id="shot"></div><div id="tag" role="status"></div><div id="dot" class="hide"></div><canvas id="map"></canvas><div id="room" role="status"></div><div id="joy"><i></i></div>
 <button id="act"></button><div id="fade"></div>
 <div id="hud" class="hide"></div>
 <div id="start"><h1>Пройдитесь по квартире</h1><p id="msg">Загружаем комнату…</p><div class="row"><button id="go" disabled>Войти</button><button id="vr" class="alt hide">Открыть в VR</button></div></div>

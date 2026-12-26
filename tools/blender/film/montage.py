@@ -5,6 +5,7 @@ import sys, glob, os, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D, MUS, OUT = sys.argv[1:4]; DR = len(sys.argv) > 4; W, H = {'1': (960, 540), '720': (1280, 720)}.get(sys.argv[4]) if DR else (1920, 1080); FPS, X = 24, 12
 CUT = [('a_drone', ''), ('b_corner', ''), ('g_detail', ''), ('c_rise', ''), ('d_road', ''), ('e_walk', ''), ('f_entry', ''), ('h1_all', 'Прихожая'), ('h2_kons', ''), ('l1_all', 'Гостиная'), ('l2_side', ''), ('l3_close', ''), ('k1_all', 'Кухня'), ('k2_side', ''), ('m1_all', 'Спальня'), ('m2_side', ''), ('b1_all', 'Ванная'), ('b2_tub', ''), ('h_final', '')]
+LIM = {'f_entry': 72}                                                      # сколько кадров брать из ракурса
 F = 'C:/Windows/Fonts/'; ease = lambda u: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, u)))
 def text(s, size, sp, cx=None, x=None, y=0, font='georgia.ttf'):          # подпись с разрядкой: слой прозрачности 0..1
     k = W / 1920; f = ImageFont.truetype(F + font, round(size * k)); ws = [f.getlength(c) + sp * k for c in s]; w = sum(ws) - sp * k; m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m); p = (cx * W - w / 2) if cx is not None else x * k
@@ -16,7 +17,7 @@ def frame(f):
 def over(a, t, al, sh=.55):
     m, g = t; a = a * (1 - g * sh * al); return a * (1 - m * al) + np.array([.98, .96, .92], np.float32) * m * al
 T1, T2 = text('KALIT RESIDENCE', 74, 22, cx=.5, y=470), text('Современный жилой дом', 32, 6, cx=.5, y=585)
-seq = [(n, t, sorted(glob.glob('%s/%s_*.png' % (D, n)))) for n, t in CUT]
+seq = [(n, t, sorted(glob.glob('%s/%s_*.png' % (D, n)))[:LIM.get(n)]) for n, t in CUT]
 for n, t, q in seq:
     if not q: print('НЕТ КАДРОВ', n)
 seq = [(n, text(t, 40, 6, x=110, y=950) if t else None, q) for n, t, q in seq if q]; tot = sum(len(q) for _, _, q in seq) - X * (len(seq) - 1); print('кадров', tot, 'секунд', round(tot / FPS, 1))

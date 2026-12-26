@@ -201,6 +201,6 @@
   ],
   "statusOverrides": {},
   "credits": [],
-  "walk": "/walk/",
+  "walk": "/walk/?scene=kv",
   "photo": "/photo/"
 }

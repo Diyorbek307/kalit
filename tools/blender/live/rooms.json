@@ -1,0 +1,9 @@
+{
+  "street": {"blend": "kalit_street_walk.blend", "ev": 0.75, "wb": 6700, "hdr": "polyhaven:kloofendal_48d_partly_cloudy_puresky_8k.hdr", "sun": 15, "sun_dir": "25,-72", "sky": 1.35, "haze": "520,.64,.59,.54", "cam": "-10.8,-1.2,-58,14"},
+  "kv": {"blend": "flat143.blend", "ev": 1.3, "wb": 5200, "hdr": "sky_2k.hdr", "back": "polyhaven:buikslotermeerplein_8k.hdr", "sun": 20, "sun_dir": "16,300", "sky": 4.5, "spots": 9, "led": 20, "rot": 170, "cam": "10.5,0.95,90,0"},
+  "hal": {"blend": "kalit_hall6.blend", "ev": 1.35, "wb": 5200, "hdr": "sky_2k.hdr", "back": "polyhaven:buikslotermeerplein_8k.hdr", "sun": 13, "sun_dir": "14,78", "sky": 4.5, "spots": 11, "rot": 170, "cam": "1.7,6.2,0,0"},
+  "ban": {"blend": "kalit_bath6.blend", "ev": 1.15, "wb": 5200, "hdr": "sky_2k.hdr", "back": "polyhaven:buikslotermeerplein_8k.hdr", "sun": 20, "sun_dir": "18,300", "sky": 4.0, "spots": 9, "rot": 170, "cam": "2.6,4.7,5,0"},
+  "liv": {"blend": "kalit_living.blend", "ev": 1.85, "wb": 5200, "hdr": "sky_2k.hdr", "back": "polyhaven:buikslotermeerplein_8k.hdr", "sun": 20, "sun_dir": "16,222", "sky": 4.5, "spots": 9, "rot": 170, "cam": "2.7,7.4,-8,0"},
+  "kit": {"blend": "kalit_kitchen.blend", "ev": 0, "wb": 5800, "hdr": "sky_2k.hdr", "back": "polyhaven:buikslotermeerplein_8k.hdr", "sun": 24, "sun_dir": "13,60", "sky": 3, "spots": 9, "led": 30, "cam": "2.2,7.4,0,0"},
+  "mas": {"blend": "kalit_master.blend", "ev": 1.35, "wb": 5500, "hdr": "sky_2k.hdr", "back": "polyhaven:buikslotermeerplein_8k.hdr", "sun": 12, "sun_dir": "20,300", "sky": 4.5, "spots": 10, "rot": 170, "cam": "4.8,6.1,20,0"}
+}

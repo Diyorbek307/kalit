@@ -28,3 +28,6 @@ design/renders/film/chernovik*
 design/renders/film/proba*
 # прогулка: данные комнат добавим после съёмки в полном качестве
 web/walk/data/
+# кадры новой квартиры показываем; полный ролик тяжелее предела GitHub (100 МБ)
+!design/renders/flat143/
+design/renders/film/kalit_film.mp4
