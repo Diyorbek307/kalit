@@ -4,7 +4,7 @@
 import bpy, sys, struct, math, numpy as np
 a = dict(x.split('=', 1) for x in sys.argv[sys.argv.index('--') + 1:]); bpy.ops.wm.open_mainfile(filepath=a['blend'], use_scripts=False)
 CAP, KEEP = int(a.get('cap', 24000)), int(a.get('keep', 2500)); SKIP = tuple(a.get('skip', 'Glass_,SGl').split(',')); box = [float(v) for v in a['box'].split(',')] if a.get('box') else None
-sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); cache = {}; Vs, Is, off, tot0 = [], [], 0, 0; big = []
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); cache = {}; Vs, Is, Hs, off, tot0 = [], [], [], 0, 0; big = []
 def tris(me):
     me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); return v.reshape(-1, 3), t.reshape(-1, 3)
 def light(ob):
@@ -46,22 +46,25 @@ for ob in list(bpy.context.view_layer.objects):                    # тольк�
     M = np.array(ob.matrix_world); w = v @ M[:3, :3].T + M[:3, 3]; w = np.stack([w[:, 0], w[:, 2], -w[:, 1]], 1)
     if box and (w[:, 0].min() > box[1] or w[:, 0].max() < box[0] or w[:, 2].min() > box[3] or w[:, 2].max() < box[2]):
         continue
-    tot0 += n; Vs.append(w); Is.append(t + off); off += len(w); big.append((len(t), n, ob.name))
-V, I = np.concatenate(Vs), np.concatenate(Is)
+    hl = ob.name.startswith('PRX_') and ob.data.name.split('.')[0] == 'PRX'    # оболочка листвы: чуть раздуваем, чтобы листья не торчали наружу; браузер ищет их внутри
+    if hl:
+        fn = np.cross(w[t[:, 1]] - w[t[:, 0]], w[t[:, 2]] - w[t[:, 0]]); vn = np.zeros_like(w); [np.add.at(vn, t[:, i], fn) for i in range(3)]; w = w + vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9) * (.12 if ob.name.startswith('PRX_Tree') else .04)
+    Hs.append(np.full(len(t), hl)); tot0 += n; Vs.append(w); Is.append(t + off); off += len(w); big.append((len(t), n, ob.name))
+V, I, HL = np.concatenate(Vs), np.concatenate(Is), np.concatenate(Hs)
 if a.get('clip'):                                                    # улица: дальше clip метров от точки (0,-3) всё лежит на дальней сфере
     R_ = float(a['clip']); c0 = np.array([0, -3]); out_ = (np.abs(V[:, [0, 2]] - c0) > R_)
     dead = np.zeros(len(I), bool)
     for ax, sg in ((0, 1), (0, -1), (1, 1), (1, -1)):
         dead |= ((V[:, 0 if ax == 0 else 2] - c0[ax]) * sg > R_)[I].all(1)
-    I = I[~dead]; cut = out_.any(1)[I].any(1); import bmesh; b = bmesh.new(); T_ = V[I[cut]].reshape(-1, 3); vv = [b.verts.new(p) for p in T_.tolist()]
+    I = I[~dead]; HL = HL[~dead]; cut = out_.any(1)[I].any(1) & ~HL; import bmesh; b = bmesh.new(); T_ = V[I[cut]].reshape(-1, 3); vv = [b.verts.new(p) for p in T_.tolist()]
     for i in range(0, len(vv), 3):
         b.faces.new(vv[i:i + 3])
     for co, no in (((R_, 0, 0), (1, 0, 0)), ((-R_, 0, 0), (-1, 0, 0)), ((0, 0, R_ - 3), (0, 0, 1)), ((0, 0, -R_ - 3), (0, 0, -1))):
         bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=co, plane_no=no, clear_outer=True)
-    bmesh.ops.triangulate(b, faces=b.faces[:]); m_ = bpy.data.meshes.new('cut'); b.to_mesh(m_); b.free(); cv, ct = tris(m_); I = np.concatenate([I[~cut], ct + len(V)]); V = np.concatenate([V, cv]); us, inv = np.unique(I, return_inverse=True); V, I = V[us], inv.reshape(-1, 3)
+    bmesh.ops.triangulate(b, faces=b.faces[:]); m_ = bpy.data.meshes.new('cut'); b.to_mesh(m_); b.free(); cv, ct = tris(m_); I = np.concatenate([I[~cut], ct + len(V)]); HL = np.concatenate([HL[~cut], np.zeros(len(ct), bool)]); V = np.concatenate([V, cv]); us, inv = np.unique(I, return_inverse=True); V, I = V[us], inv.reshape(-1, 3)
 lo, hi = V.min(0), V.max(0); st = max(.0005, float((hi - lo).max()) / 65000); q = np.round((V - lo) / st).astype(np.int64)
-u, inv = np.unique(q[:, 0] << 34 | q[:, 1] << 17 | q[:, 2], return_inverse=True); q = np.stack([u >> 34, (u >> 17) & 131071, u & 131071], 1); I = inv.reshape(-1)[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+u, inv = np.unique(q[:, 0] << 34 | q[:, 1] << 17 | q[:, 2], return_inverse=True); q = np.stack([u >> 34, (u >> 17) & 131071, u & 131071], 1); I = inv.reshape(-1)[I]; ok_ = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2]); I, HL = I[ok_], HL[ok_]; I = np.concatenate([I[~HL], I[HL]]); print('листва: треугольников', int(HL.sum()))
 with open(a['out'], 'wb') as f:
-    f.write(b'KWM1' + struct.pack('<II4f', len(q), I.size, st, *map(float, lo)) + q.astype('<u2').tobytes()); f.write(b'\0' * (-f.tell() % 4)); f.write(I.astype('<u4').tobytes())
+    f.write(b'KWM1' + struct.pack('<II4f', len(q), I.size, st, *map(float, lo)) + q.astype('<u2').tobytes()); f.write(b'\0' * (-f.tell() % 4)); f.write(I.astype('<u4').tobytes() + b'LEAF' + struct.pack('<I', int(HL.sum()) * 3))
 import gzip; open(a['out'] + '.gz', 'wb').write(gzip.compress(open(a['out'], 'rb').read(), 9))
 big.sort(reverse=True); print('исходно %.2f млн, стало %.2f млн треугольников, вершин %d, шаг %.2f мм' % (tot0 / 1e6, len(I) / 1e6, len(q), st * 1000), big[:8])

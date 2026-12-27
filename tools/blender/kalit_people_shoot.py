@@ -19,6 +19,10 @@ el, az = (math.radians(float(v)) for v in a.get('sun_dir', '25,-72').split(','))
 for m in me.materials:
     p = [q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'][0]; p.inputs['Subsurface Weight'].default_value = .05; p.inputs['Subsurface Radius'].default_value = (.012, .005, .003); p.inputs['Subsurface Scale'].default_value = 1; p.inputs['Sheen Weight'].default_value = f('sheen', .1)
     t = [q for q in m.node_tree.nodes if q.type == 'TEX_IMAGE'][0]; b, bw = m.node_tree.nodes.new('ShaderNodeBump'), m.node_tree.nodes.new('ShaderNodeRGBToBW'); b.inputs['Strength'].default_value, b.inputs['Distance'].default_value = .5, .003; m.node_tree.links.new(t.outputs[0], bw.inputs[0]); m.node_tree.links.new(bw.outputs[0], b.inputs['Height']); m.node_tree.links.new(b.outputs[0], p.inputs['Normal'])
+if a.get('recolor'):                                                # тот же человек в другой одежде
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True; from recolor import recolor
+    for m in me.materials:
+        im = [q for q in m.node_tree.nodes if q.type == 'TEX_IMAGE'][0].image; w_, h_ = im.size; x = np.empty(w_ * h_ * 4, np.float32); im.pixels.foreach_get(x); x = x.reshape(h_, w_, 4)[::-1].copy(); x[..., :3] = recolor(x[..., :3], open(a['recolor'], encoding='utf-8').read().strip()); nw = bpy.data.images.new("recolor", w_, h_); nw.colorspace_settings.name = im.colorspace_settings.name; nw.pixels.foreach_set(x[::-1].ravel()); nw.update(); [setattr(q, "image", nw) for q in m.node_tree.nodes if q.type == "TEX_IMAGE"]; print("перекрашено", w_, h_)
 OB = []
 for i in range(n):
     k = me.copy(); k.vertices.foreach_set('co', Q[i].astype(np.float32).ravel()); k.update(); o = bpy.data.objects.new('m%d' % i, k); sc.collection.objects.link(o); OB.append(o)

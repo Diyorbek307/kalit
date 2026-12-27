@@ -107,7 +107,9 @@ if a.get('zmap') == '1':                                         # точная 
         if o.type == 'LIGHT' or o.name.startswith(('Glass_', 'SGl')) or (o.type == 'MESH' and o.data.materials and all(m and m.name.split('.')[0] in ('glass', 'wglass', 'rglass', 'car_glass') for m in o.data.materials)):
             o.hide_render = True
     for o in bpy.data.objects:                                   # листва в глубине — простыми оболочками, той же формы, что в прогулке
-        if o.get('leaf'):
+        if a.get('zleaf') == '1':                                # …или настоящие листья: браузер сам найдёт их внутри оболочки
+            o.hide_render = True if o.name.startswith('PRX_') else o.hide_render
+        elif o.get('leaf'):
             o.hide_render = True
         elif o.name.startswith('PRX_'):
             o.hide_render = False

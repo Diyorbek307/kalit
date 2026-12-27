@@ -14,7 +14,7 @@ else c=mix(cell(k),cell(k+1.),bl*(f-k));
 if(sh>.5){float w=0.;vec2 r=vec2(.02+.05*u.y,.012+.02*u.y)/g;vec2 b=(vec2(mod(k,g.x),floor(k/g.x))+vec2(clamp(u.x,.03,.97),clamp(1.-u.y,.02,.995)))/g;for(int i=0;i<9;i++){vec2 d=vec2(float(i%3)-1.,float(i/3)-1.)*r;w+=texture(t,b+d).a;}w/=9.;o=vec4(.05,.045,.06,1.)*w*a*mix(1.,.45,u.y);o.rgb*=o.a;return;}
 o=vec4(c.rgb*li,c.a)*a;}`;
 const mk = extra => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { t: { value: null }, g: { value: new T.Vector2(1, 1) }, f: { value: 0 }, n: { value: 1 }, a: { value: 1 }, sh: { value: 0 }, bl: { value: 0 }, gy: { value: 0 }, t2: { value: null }, mx: { value: 1 }, fl: { value: null }, fk: { value: 0 }, px: { value: new T.Vector2(480, 960) }, li: { value: new T.Vector3(1, 1, 1) } }, ...extra });
-const TAU = Math.PI * 2, quad = new T.PlaneGeometry(1, 1, 1, 24).translate(0, .5, 0), KEEP = 5;
+const TAU = Math.PI * 2, quad = new T.PlaneGeometry(1, 1, 1, 24).translate(0, .5, 0), KEEP = 2;   // запас ракурсов в памяти видеокарты: лист 2160×2880 — это 25 МБ
 
 export function crowd(scene, R, base) {
   const packs = new Map(), group = new T.Group(); scene.add(group); let list = [], sun = null, gen = 0;
@@ -53,7 +53,7 @@ export function crowd(scene, R, base) {
         if (p.v0 === undefined || Math.abs((((ang - p.v0) % m.views) + m.views * 1.5) % m.views - m.views / 2) > .62) p.v0 = near;   // без дрожания на границе ракурсов
         const L0 = lit(x, z); p.li = p.li === undefined ? L0 : p.li + (L0 - p.li) * Math.min(1, dt * 5); const li = m.pair ? p.li : 1;
         let A = li > .01 ? view(p.q, p.who, p.v0, now) : null, B = li < .99 ? view(p.q, p.who, p.v0, now, 's') : null; if (li > .01 && !A || li < .99 && !B) { const live = [...p.q.v.values()].map(e => e.tex), o = p.last || []; A = live.includes(o[0]) && o[0] || null; B = live.includes(o[1]) && o[1] || null; for (const e of p.q.v.values()) if (e.tex && o.includes(e.tex)) e.used = now; } else { p.last = [A, B]; p.last.at = p.v0; }
-        const t = A || B; need.set(p.q, (need.get(p.q) || 0) + 6); p.body.visible = !!t && a > .01; p.pos = [x, z];
+        const t = A || B; need.set(p.q, (need.get(p.q) || 0) + 4); p.body.visible = !!t && a > .01; p.pos = [x, z];
         if (t) { const U = p.body.material.uniforms; U.t.value = A || B; U.t2.value = B || A; U.mx.value = !B ? 1 : !A ? 0 : li; U.g.value.set(m.cols, m.rows); U.f.value = f; U.n.value = m.n; U.bl.value = m.n > 30 || !m.step ? 1 : 0; const fl = m.flow ? view(p.q, p.who, p.v0, now, 'f') : null; U.fl.value = fl; U.fk.value = fl && p.last?.at === p.v0 ? 1 : 0; if (m.flow) { const i = (A || B).image; U.px.value.set(i.width / m.cols, i.height / m.rows); } U.a.value = a; m.pair ? U.li.value.set(.84 + .12 * p.li, .84 + .11 * p.li, .85 + .09 * p.li) : U.li.value.set(.7 + .22 * p.li, .71 + .2 * p.li, .74 + .16 * p.li); if (p.tone) U.li.value.multiply(p.tv ||= new T.Vector3(...p.tone)); p.body.position.set(x, -.06 + (p.y || 0), z); p.body.scale.set(m.w, m.h, 1); p.body.rotation.y = Math.atan2(dx, dz); }
         p.foot.visible = p.body.visible; p.foot.material.uniforms.a.value = a * (.95 - .35 * p.li); p.foot.matrix.set(1.0, 0, 0, x, 0, 0, 1, .014 + (p.y || 0), 0, .8, 0, z - .4, 0, 0, 0, 1); p.foot.matrixWorldNeedsUpdate = true;
         p.shade.visible = false;
