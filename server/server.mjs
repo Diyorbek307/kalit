@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env необязателен */ }
 
 const PORT = +process.env.PORT || 5173;
-const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const TG_API = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/$/, '');
 const WEB = path.join(ROOT, 'web');
@@ -76,11 +76,11 @@ function syncProjects() {
     if (exists) {
       db.prepare('UPDATE projects SET name = ?, config = ? WHERE slug = ?').run(config.name, JSON.stringify(config), slug);
     } else {
-      const pass = crypto.randomBytes(9).toString('base64url');
+      const own = process.env.ADMIN_PASSWORD, pass = own || crypto.randomBytes(9).toString('base64url');   // свой пароль из настроек сервера или случайный
       db.prepare('INSERT INTO projects (slug, name, config, admin_hash, created_at) VALUES (?, ?, ?, ?, ?)')
         .run(slug, config.name, JSON.stringify(config), hashPassword(pass), Date.now());
-      fs.appendFileSync(path.join(DATA, 'credentials.txt'), `${slug}: ${pass}\n`);
-      console.log(`Новый проект «${slug}»: пароль админки записан в data/credentials.txt`);
+      if (!own) fs.appendFileSync(path.join(DATA, 'credentials.txt'), `${slug}: ${pass}\n`);
+      console.log(`Новый проект «${slug}»: пароль админки ${own ? 'взят из ADMIN_PASSWORD' : 'записан в data/credentials.txt'}`);
     }
     // добавляем новые квартиры, существующие (их статусы и цены) не трогаем
     const ins = db.prepare(`INSERT OR IGNORE INTO apartments (project, id, tower, floor, num, rooms, area, plan, price, status, updated_at)
@@ -172,6 +172,7 @@ function limited(key, max, windowMs) {
 // Последний адрес в списке добавляет сам прокси, его нельзя подделать.
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const ipOf = (req) => {
+  if (process.env.RENDER && req.headers['cf-connecting-ip']) return req.headers['cf-connecting-ip'];   // Render стоит за Cloudflare
   if (TRUST_PROXY && req.headers['x-forwarded-for']) return req.headers['x-forwarded-for'].split(',').pop().trim();
   return req.socket.remoteAddress || '?';
 };

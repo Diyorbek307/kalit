@@ -12,7 +12,8 @@ assets-inbox/*
 models-src/
 web/models/*
 !web/models/kalit/
-web/textures/
+# мебель и текстуры 3D-режима: Poly Haven, CC0
+!web/models/furniture/
 unreal/backup/
 # тяжёлое и черновое
 node_modules/
@@ -26,8 +27,15 @@ design/renders/*
 !design/renders/film/
 design/renders/film/chernovik*
 design/renders/film/proba*
-# прогулка: данные комнат добавим после съёмки в полном качестве
-web/walk/data/
+# прогулка: на сайт идут только улица, квартира и люди (готовые кадры, без моделей)
+web/walk/data/*
+!web/walk/data/street/
+!web/walk/data/kv/
+!web/walk/data/people/
+web/walk/data/people/phil_0/
+web/walk/data/people/stev_0/
+# браузеру хватает сжатой формы
+web/walk/data/*/mesh.bin
 # кадры новой квартиры показываем; полный ролик тяжелее предела GitHub (100 МБ)
 !design/renders/flat143/
 design/renders/film/kalit_film.mp4

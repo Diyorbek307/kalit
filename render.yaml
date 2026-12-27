@@ -1,0 +1,21 @@
+# Выкладка на Render: Dashboard → New → Blueprint → этот репозиторий.
+# Бесплатный тариф: диск временный. После каждого перезапуска заявки, сделки и статусы квартир сбрасываются к демо.
+services:
+  - type: web
+    name: kalit
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: node --version
+    startCommand: node server/server.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_PASSWORD   # Render спросит при создании; в репозиторий не попадает
+        sync: false
