@@ -314,3 +314,5 @@ body.photo-on .sheet { right: 12px; }
 .card-head { flex-direction: column; gap: 8px; } .card-title { white-space: nowrap; }
 .list-head select { flex: 0 1 auto; min-width: 0; }
 @media (max-width: 1180px) and (min-width: 761px) { .list-head select { max-width: 116px; } }
+.kinds { flex-wrap: wrap; }
+.kinds button { flex: 1 1 40%; padding: 9px 4px; }

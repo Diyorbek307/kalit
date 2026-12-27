@@ -1,5 +1,6 @@
 import { setupSales, onSubmit } from './sales.js';
 import { setupMore } from './more.js';
+import { kindOf, roomsText, topFloor, unitName } from '../shared/apartments.mjs';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,11 +102,11 @@ function renderChess() {
     const free = list.filter((a) => a.status === 'free').length;
     const box = document.createElement('div');
     box.className = 'tower';
-    box.innerHTML = `<h3>${esc(tw.name)}</h3><div class="muted">${tw.floors} этажей · свободно ${free} из ${list.length}</div>`;
+    box.innerHTML = `<h3>${esc(tw.name)}</h3><div class="muted">${topFloor(tw)} этажей · свободно ${free} из ${list.length}</div>`;
     const grid = document.createElement('div');
     grid.className = 'grid';
     grid.style.gridTemplateColumns = `26px repeat(${perFloor}, auto)`;
-    for (let f = tw.floors; f >= 1; f--) {
+    for (let f = topFloor(tw); f >= 1; f--) {
       const n = document.createElement('div');
       n.className = 'floor-n';
       n.textContent = f;
@@ -117,7 +118,7 @@ function renderChess() {
         cell.className = `cell ${a.status}` + (selected?.id === a.id ? ' sel' : '');
         cell.dataset.id = a.id;
         cell.title = `${a.id} — ${STATUS_RU[a.status]}`;
-        cell.innerHTML = `<b>${a.rooms}к · ${a.area}м²</b>${money(a.price)}`;
+        cell.innerHTML = `<b>${{ shop: 'Маг.', ph: 'ПХ', apt: a.rooms + 'к ·' }[kindOf(a)]} ${a.area}м²</b>${money(a.price)}`;
         cell.onclick = () => openDrawer(a);
         grid.appendChild(cell);
       }
@@ -133,8 +134,8 @@ function openDrawer(a) {
   selected = a;
   pickStatus = a.status;
   const tw = me.config.towers.find((t) => t.id === a.tower);
-  $('dTitle').textContent = `Квартира ${a.id}`;
-  $('dSub').textContent = `${tw?.name || a.tower} · ${a.floor} этаж · ${a.rooms} к. · ${a.area} м²`;
+  $('dTitle').textContent = `${unitName(a)} ${a.id}`;
+  $('dSub').textContent = `${tw?.name || a.tower} · ${a.floor} этаж · ${kindOf(a) === 'shop' ? 'вход с улицы' : roomsText(a)} · ${a.area} м²`;
   $('dPrice').value = a.price;
   $('dMsg').textContent = '';
   const deal = sales.dealOf(a.id);

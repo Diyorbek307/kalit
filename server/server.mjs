@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { generateApartments } from '../web/shared/apartments.mjs';
+import { generateApartments, kindOf, unitName, roomsText } from '../web/shared/apartments.mjs';
 import { setupDeals } from './deals.mjs';
 import { setupTeam, setupReminders, addColumn } from './team.mjs';
 import { setupCatalog } from './catalog.mjs';
@@ -86,7 +86,12 @@ function syncProjects() {
     const ins = db.prepare(`INSERT OR IGNORE INTO apartments (project, id, tower, floor, num, rooms, area, plan, price, status, updated_at)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const gen = generateApartments(config);
+    // на этом месте теперь другое помещение (например, этаж отдали под магазины): обновляем, если по нему нет сделки
+    const old = new Map(db.prepare('SELECT id, plan FROM apartments WHERE project = ?').all(slug).map((a) => [a.id, a.plan]));
+    const hasDeals = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deals'").get();
+    const re = db.prepare('UPDATE apartments SET rooms = ?, area = ?, plan = ?, price = ?, status = ?, updated_at = ? WHERE project = ? AND id = ?');
     for (const a of gen) {
+      if (old.has(a.id) && old.get(a.id) !== a.plan && !(hasDeals && db.prepare('SELECT 1 FROM deals WHERE project = ? AND apartment_id = ?').get(slug, a.id))) re.run(a.rooms, a.area, a.plan, a.price, a.status, Date.now(), slug, a.id);
       ins.run(slug, a.id, a.tower, a.floor, a.num, a.rooms, a.area, a.plan, a.price, a.status, Date.now());
     }
     // квартиры, которых больше нет в проекте (убрали этаж или блок), удаляем
@@ -127,7 +132,7 @@ async function notifyLead(project, leadId) {
   const tower = apt && cfg.towers.find((t) => t.id === apt.tower);
   const lines = [
     `🔑 <b>Новая заявка — ${esc(project.name)}</b>`,
-    apt ? `Квартира <b>${esc(apt.id)}</b> · ${apt.rooms} к. · ${apt.area} м² · ${esc(tower?.name || apt.tower)}, ${apt.floor} эт.` : null,
+    apt ? `${unitName(apt)} <b>${esc(apt.id)}</b> · ${kindOf(apt) === 'shop' ? 'вход с улицы' : roomsText(apt)} · ${apt.area} м² · ${esc(tower?.name || apt.tower)}, ${apt.floor} эт.` : null,
     lead.finish ? `Отделка: ${esc(lead.finish)}` : null,
     lead.price ? `Цена: <b>${fmtMoney(cfg.currency || '$', lead.price)}</b>` : null,
     `Имя: ${esc(lead.name)}`,
@@ -203,7 +208,10 @@ function serveStatic(req, res, urlPath) {
   fs.stat(file, (err, st) => {
     if (err) return send(res, 404, 'Not found');
     if (st.isDirectory()) { res.writeHead(301, { Location: urlPath + '/' }); return res.end(); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    // неизменившийся файл браузер берёт из своей памяти; на Render тяжёлые снимки час не спрашивает вовсе
+    const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, h = { ETag: tag, 'Cache-Control': process.env.RENDER && /^\/(walk\/data|textures|models|photo)\//.test(rel) ? 'public, max-age=3600' : 'no-cache' };
+    if (req.headers['if-none-match']?.replace(/^W\//, '') === tag) { res.writeHead(304, h); return res.end(); }
+    res.writeHead(200, { ...h, 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size });
     fs.createReadStream(file).pipe(res);
   });
 }

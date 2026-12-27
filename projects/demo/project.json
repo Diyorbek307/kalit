@@ -33,7 +33,7 @@
     {
       "id": "A",
       "name": "Блок A",
-      "x": -46,
+      "x": 0,
       "z": 0,
       "floors": 11,
       "seed": 11,
@@ -84,13 +84,67 @@
           "d": 7
         }
       ],
-      "model": "models/kalit/house.json#A"
+      "model": "models/kalit/house.json#A",
+      "shops": [
+        {
+          "x": -8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 102,
+          "perM2": 1900
+        },
+        {
+          "x": 0,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 84,
+          "perM2": 1900
+        },
+        {
+          "x": 8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 102,
+          "perM2": 1900
+        },
+        {
+          "x": 0,
+          "z": -3.5,
+          "w": 24,
+          "d": 7,
+          "area": 215,
+          "perM2": 1500
+        }
+      ],
+      "penthouses": [
+        {
+          "x": -6,
+          "z": 0,
+          "w": 12,
+          "d": 14,
+          "rooms": 5,
+          "area": 214,
+          "perM2": 1700
+        },
+        {
+          "x": 6,
+          "z": 0,
+          "w": 12,
+          "d": 14,
+          "rooms": 5,
+          "area": 214,
+          "perM2": 1700
+        }
+      ]
     },
     {
       "id": "B",
       "name": "Блок B",
-      "x": 2,
-      "z": -4,
+      "x": -44,
+      "z": 0,
       "floors": 14,
       "seed": 23,
       "layout": [
@@ -140,12 +194,57 @@
           "d": 7
         }
       ],
-      "model": "models/kalit/house.json#B"
+      "model": "models/kalit/house.json#B",
+      "shops": [
+        {
+          "x": -8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 64,
+          "perM2": 1900
+        },
+        {
+          "x": 0,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 52,
+          "perM2": 1900
+        },
+        {
+          "x": 8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 64,
+          "perM2": 1900
+        },
+        {
+          "x": 0,
+          "z": -3.5,
+          "w": 24,
+          "d": 7,
+          "area": 148,
+          "perM2": 1500
+        }
+      ],
+      "penthouses": [
+        {
+          "x": 0,
+          "z": 0,
+          "w": 24,
+          "d": 14,
+          "rooms": 4,
+          "area": 168,
+          "perM2": 1750
+        }
+      ]
     },
     {
       "id": "C",
       "name": "Блок C",
-      "x": 42,
+      "x": 44,
       "z": 0,
       "floors": 7,
       "seed": 37,
@@ -196,11 +295,47 @@
           "d": 7
         }
       ],
-      "model": "models/kalit/house.json#C"
+      "model": "models/kalit/house.json#C",
+      "shops": [
+        {
+          "x": -8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 64,
+          "perM2": 1900
+        },
+        {
+          "x": 0,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 52,
+          "perM2": 1900
+        },
+        {
+          "x": 8,
+          "z": 3.5,
+          "w": 8,
+          "d": 7,
+          "area": 64,
+          "perM2": 1900
+        },
+        {
+          "x": 0,
+          "z": -3.5,
+          "w": 24,
+          "d": 7,
+          "area": 148,
+          "perM2": 1500
+        }
+      ]
     }
   ],
   "statusOverrides": {},
   "credits": [],
   "walk": "/walk/?scene=kv",
-  "photo": "/photo/"
+  "photo": "/photo/",
+  "walkStreet": "/walk/?scene=street",
+  "live3d": false
 }

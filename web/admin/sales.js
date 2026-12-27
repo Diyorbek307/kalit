@@ -1,5 +1,6 @@
 // Раздел «Продажи» и «Отчёт»: сделки, платежи, график, коммерческое предложение.
 import { planSvg } from '../shared/plan.mjs';
+import { kindOf, roomsText, slotOf, topFloor, unitName } from '../shared/apartments.mjs';
 
 const $ = (id) => document.getElementById(id);
 const STAGE_RU = { reserved: 'Бронь', sold: 'Продажа', cancelled: 'Отменена' };
@@ -36,7 +37,7 @@ export function setupSales({ api, esc, money, toast, state, refresh }) {
     const list = deals.filter((d) => filter === 'all' || (filter === 'active' ? d.stage !== 'cancelled' : filter === 'attention' ? d.expired || d.overdue > 0 : d.stage === filter));
     $('dealsEmpty').classList.toggle('hidden', list.length > 0);
     $('dealsBody').innerHTML = list.map((d) => `<tr data-id="${d.id}" tabindex="0">
-      <td><b>${esc(d.apartment_id)}</b><div class="muted small">${d.rooms} к. · ${d.area} м²</div></td>
+      <td><b>${esc(d.apartment_id)}</b><div class="muted small">${roomsText(d)} · ${d.area} м²</div></td>
       <td>${esc(d.buyer)}<div class="muted small">${esc(d.phone)}</div></td>
       <td>${esc(d.manager)}</td>
       <td>${money(d.price)}</td>
@@ -68,7 +69,7 @@ export function setupSales({ api, esc, money, toast, state, refresh }) {
     const first = free.find((a) => a.id === apartment) || free[0];
     const manager = self || localStorage.getItem('kalit.manager') || '';
     open(`<h2>Новая сделка</h2><form class="form" id="dealForm">
-      <label>Квартира<select name="apartment">${free.map((a) => `<option value="${esc(a.id)}"${a === first ? ' selected' : ''}>${esc(a.id)} · ${a.rooms} к. · ${a.area} м² · ${money(a.price)}</option>`).join('')}</select></label>
+      <label>Квартира<select name="apartment">${free.map((a) => `<option value="${esc(a.id)}"${a === first ? ' selected' : ''}>${esc(a.id)} · ${roomsText(a)} · ${a.area} м² · ${money(a.price)}</option>`).join('')}</select></label>
       <label>Что оформляем<select name="stage"><option value="reserved">Бронь</option><option value="sold">Продажа</option></select></label>
       <label>Покупатель<input name="buyer" required maxlength="120" value="${esc(lead?.name || '')}"></label>
       <label>Телефон<input name="phone" type="tel" required maxlength="30" value="${esc(lead?.phone || '')}" placeholder="+998"></label>
@@ -168,12 +169,12 @@ export function setupSales({ api, esc, money, toast, state, refresh }) {
   $('rPrint').onclick = () => window.print();
 
   // ---------- коммерческое предложение (печать или «Сохранить как PDF») ----------
-  const PLAN = { bath: 'С/у', hall: 'Холл', kitchen: 'Кухня', room: 'Комната', balcony: 'Балкон' };
+  const PLAN = { bath: 'С/у', hall: 'Холл', kitchen: 'Кухня', room: 'Комната', balcony: 'Балкон', salesHall: 'Торговый зал', living: 'Кухня-гостиная', master: 'Спальня', cabinet: 'Кабинет', terrace: 'Терраса', level: 'уровень', store: 'Склад', streetDoor: 'вход с улицы' };
   async function offer(a) {
     const w = window.open('', '_blank'); // открываем сразу, иначе браузер посчитает окно рекламой
     if (!w) return toast('Разрешите всплывающие окна для этого сайта');
     let finishes = []; try { finishes = await api('/finishes'); } catch { /* без отделки */ }
-    const me = state.me(), tw = me.config.towers.find((t) => t.id === a.tower), slot = tw?.layout[a.num - 1] || { w: 8, d: 7 }, m = me.config.mortgage;
+    const me = state.me(), tw = me.config.towers.find((t) => t.id === a.tower), slot = (tw && slotOf(tw, a)) || { w: 8, d: 7 }, m = me.config.mortgage;
     const row = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`, o = location.origin;
     const P = a.price * (1 - m.downPayment / 100), i = m.rate / 1200, n = m.years * 12, monthly = i ? (P * i) / (1 - (1 + i) ** -n) : P / n;
     w.document.write(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Предложение: квартира ${esc(a.id)}</title>
@@ -185,10 +186,10 @@ export function setupSales({ api, esc, money, toast, state, refresh }) {
       dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid #dcd7cb}dt{color:#5c6475}dd{margin:0;font-weight:600;text-align:right}
       .pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pics img{width:100%;height:118px;object-fit:cover;border-radius:8px;display:block}.note{color:#5c6475;font-size:12px}
       button{background:#F0B429;border:0;border-radius:12px;padding:13px 22px;font:700 16px Inter,sans-serif;cursor:pointer;margin-top:20px}@page{size:A4;margin:0}@media print{button{display:none}section{break-inside:avoid}}@media(max-width:600px){body{padding:20px}.two{grid-template-columns:1fr}header{display:block}.price small{text-align:left}}</style>
-      <header><div><h1>Квартира ${esc(a.id)}</h1><p>${esc([me.name, me.config.city].filter(Boolean).join(', '))}</p></div><div class="price">${esc(money(a.price))}<small>${esc(money(a.price / a.area))} за м²</small></div></header>
+      <header><div><h1>${unitName(a)} ${esc(a.id)}</h1><p>${esc([me.name, me.config.city].filter(Boolean).join(', '))}</p></div><div class="price">${esc(money(a.price))}<small>${esc(money(a.price / a.area))} за м²</small></div></header>
       <img class="hero" src="${o}/renders/gostinaya.jpg" alt="">
-      <section class="two"><div><h2>Планировка</h2>${planSvg({ rooms: a.rooms, w: slot.w, d: slot.d }, (k) => PLAN[k] || k)}<p class="note">Схема без масштаба, точные размеры в договоре.</p></div>
-      <div><h2>О квартире</h2><dl>${row('Блок', tw?.name || a.tower)}${row('Этаж', `${a.floor} из ${tw?.floors || '?'}`)}${row('Комнат', a.rooms)}${row('Площадь', `${a.area} м²`)}${row(`Ипотека, ${m.years} лет, взнос ${m.downPayment}%`, `около ${money(monthly)} в месяц`)}</dl>
+      <section class="two"><div><h2>Планировка</h2>${planSvg({ rooms: a.rooms, w: slot.w, d: slot.d, kind: kindOf(a) }, (k) => PLAN[k] || k)}<p class="note">Схема без масштаба, точные размеры в договоре.</p></div>
+      <div><h2>${kindOf(a) === 'shop' ? 'О помещении' : 'О квартире'}</h2><dl>${row('Блок', tw?.name || a.tower)}${row('Этаж', `${a.floor} из ${tw ? topFloor(tw) : '?'}`)}${kindOf(a) === 'shop' ? row('Назначение', 'магазин, вход с улицы') : row('Комнат', a.rooms)}${row('Площадь', `${a.area} м²`)}${row(`Ипотека, ${m.years} лет, взнос ${m.downPayment}%`, `около ${money(monthly)} в месяц`)}</dl>
       ${finishes.length ? `<h2>С отделкой</h2><dl>${finishes.map((f) => row(esc(f.name), money(a.price + f.per_m2 * a.area))).join('')}</dl>` : ''}</div></section>
       <section><h2>Образец отделки</h2><div class="pics">${['kuhnya', 'spalnya', 'vannaya'].map((n) => `<img src="${o}/renders/${n}.jpg" alt="">`).join('')}</div></section>
       <p class="note">Изображения: визуализация, не фотографии этой квартиры. Платёж посчитан примерно по ставке ${m.rate}%. Цена на ${day(today())}, предложение не является договором.<br>Посмотреть в 3D: ${esc(`${me.publicUrl}/?p=${me.slug}`)}${state.me().user.name ? `. Менеджер: ${esc(state.me().user.name)}` : ''}</p>

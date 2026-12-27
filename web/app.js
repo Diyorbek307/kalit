@@ -12,7 +12,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng } from './shared/apartments.mjs';
+import { rng, kindOf, slotOf, firstFloor, lastFloor, topFloor } from './shared/apartments.mjs';
 import { openDollhouse } from './dollhouse.js';
 import { createUnrealMode } from './unreal.js';
 import { planSvg } from './shared/plan.mjs';
@@ -20,7 +20,8 @@ import { planSvg } from './shared/plan.mjs';
 // ---------- тексты ----------
 const I18N = {
   ru: {
-    sortCheap: 'Сначала дешевле', sortDear: 'Сначала дороже', sortArea: 'Больше площадь', sortFloor: 'Выше этаж', favs: 'Избранное', favAdd: 'В избранное', nothing: 'Таких квартир нет', reset: 'Сбросить фильтры',
+    kindAll: 'Всё', kindApt: 'Квартиры', kindShop: 'Магазины', kindPh: 'Пентхаусы', shop: 'Магазин', ph: 'Пентхаус', shopWhat: 'вход с улицы', phWhat: 'два уровня, своя терраса', salesHall: 'Торговый зал', living: 'Кухня-гостиная', master: 'Спальня', cabinet: 'Кабинет', terrace: 'Терраса', level: 'уровень', store: 'Склад', streetDoor: 'вход с улицы', day: 'День', evening: 'Вечер', walkStreet: 'Прогулка по улице у дома', walkStreetNote: 'Как витрины выглядят с тротуара', nothingShort: 'Ничего не нашлось',
+    sortCheap: 'Сначала дешевле', sortDear: 'Сначала дороже', sortArea: 'Больше площадь', sortFloor: 'Выше этаж', favs: 'Избранное', favAdd: 'В избранное', nothing: 'Ничего не нашлось', reset: 'Сбросить фильтры',
     side0: 'Вид с улицы', side1: 'Правый торец', side2: 'Вид со двора', side3: 'Левый торец', turnLeft: 'Повернуть влево', turnRight: 'Повернуть вправо', spin: 'Крутить дом',
     photoView: 'Фото', liveView: '3D', facade: 'Фасад', statuses: 'Статусы', rooms: 'Комнат', priceUpTo: 'Цена до', onlyFree: 'Только свободные',
     found: 'Найдено', free: 'Свободна', reserved: 'Бронь', sold: 'Продана', floor: 'Этаж', all: 'Все',
@@ -28,13 +29,14 @@ const I18N = {
     years: 'Лет', rate: 'Ставка, %', monthly: 'В месяц', yourName: 'Ваше имя', request: 'Оставить заявку',
     sent: 'Заявка отправлена. Менеджер скоро свяжется с вами.', roomsShort: 'к.', floorShort: 'эт.',
     apt: 'Квартира', freeCount: 'свободно', reservedCount: 'бронь', soldCount: 'продано', m2: 'м²',
-    notAvailable: 'Квартира недоступна', kitchen: 'Кухня', bath: 'С/у', hall: 'Холл', room: 'Комната', balcony: 'Балкон',
+    notAvailable: 'Уже продано', kitchen: 'Кухня', bath: 'С/у', hall: 'Холл', room: 'Комната', balcony: 'Балкон',
     tour: 'Облёт', view3d: 'Смотреть в 3D', back: '← Назад к ЖК', powered: 'Работает на', photoreal: 'Фотореализм', exitPhotoreal: '← 3D-режим',
     walk: 'Прогулка', overview: 'Вид сверху', walkHint: 'Тяните — осмотреться · нажмите на пол — перейти · WASD',
     walkFlat: 'Прогулка по квартире', walkNote: 'Образец отделки, фотокачество', finish: 'Отделка', noFinish: 'Без отделки', included: 'в цене', progress: 'Ход стройки',
     personal: 'Ваш менеджер: {m}. Он видит, какие квартиры вы открываете по этой ссылке.',
   },
   uz: {
+    kindAll: 'Hammasi', kindApt: 'Xonadonlar', kindShop: 'Do‘konlar', kindPh: 'Pentxauslar', shop: 'Do‘kon', ph: 'Pentxaus', shopWhat: 'ko‘chadan kirish', phWhat: 'ikki qavatli, o‘z terrasasi', salesHall: 'Savdo zali', living: 'Oshxona-mehmonxona', master: 'Yotoqxona', cabinet: 'Kabinet', terrace: 'Terrasa', level: 'daraja', store: 'Ombor', streetDoor: 'ko‘chadan kirish', day: 'Kun', evening: 'Kechqurun', walkStreet: 'Uy oldidagi ko‘cha bo‘ylab sayr', walkStreetNote: 'Vitrinalar yo‘lakdan qanday ko‘rinadi', nothingShort: 'Hech narsa topilmadi',
     sortCheap: 'Avval arzoni', sortDear: 'Avval qimmati', sortArea: 'Maydoni kattasi', sortFloor: 'Yuqori qavat', favs: 'Tanlanganlar', favAdd: 'Tanlanganlarga', nothing: 'Bunday xonadon yo‘q', reset: 'Filtrlarni tozalash',
     side0: 'Ko‘cha tomondan', side1: 'O‘ng yon', side2: 'Hovli tomondan', side3: 'Chap yon', turnLeft: 'Chapga burish', turnRight: 'O‘ngga burish', spin: 'Uyni aylantirish',
     photoView: 'Foto', liveView: '3D', facade: 'Fasad', statuses: 'Holati', rooms: 'Xonalar', priceUpTo: 'Narxi gacha', onlyFree: 'Faqat bo‘shlar',
@@ -79,29 +81,39 @@ const apartments = [];
 const byId = new Map();
 for (const raw of data.apartments) {
   const tower = project.towers.find((tw) => tw.id === raw.tower);
-  const slot = tower?.layout[raw.num - 1];
+  const slot = tower && slotOf(tower, raw);
   if (!slot) continue;
-  const a = { ...raw, tower, slot, mesh: null, group: null };
+  const a = { ...raw, tower, slot, kind: kindOf(raw), mesh: null, group: null };
   apartments.push(a);
   byId.set(a.id, a);
 }
-const maxFloor = Math.max(...project.towers.map((tw) => tw.floors));
+const maxFloor = Math.max(...project.towers.map(topFloor));
+const HAS_KINDS = apartments.some((a) => a.kind !== 'apt');
+const statusText = (a) => (lang === 'ru' && a.kind !== 'apt' ? { free: 'Свободен', reserved: 'Бронь', sold: 'Продан' }[a.status] : t(a.status));
+const unit = (a) => t(a.kind);                                                         // Квартира, Магазин, Пентхаус
+const what = (a) => (a.kind === 'shop' ? t('shop') : `${a.kind === 'ph' ? t('ph') + ', ' : ''}${a.rooms} ${t('roomsShort')}`);
+// низ и верх помещения внутри блока: магазин в цоколе, жильё этажами, пентхаус над крышей
+function spanOf(a, base, fh) {
+  const tw = a.tower, top = base + tw.floors * fh;
+  return a.kind === 'shop' ? [0, base] : a.kind === 'ph' ? [top, top + fh * 2.36] : [base + (a.floor - firstFloor(tw)) * fh, base + (a.floor - firstFloor(tw) + 1) * fh];
+}
 const maxPrice = Math.max(...apartments.map((a) => a.price));
 const minPrice = Math.min(...apartments.map((a) => a.price));
 
 // ---------- состояние ----------
 const state = {
   mode: 'facade', season: 'summer', hour: 15,
-  rooms: new Set(), priceMax: maxPrice, onlyFree: true,
+  kind: '', rooms: new Set(), priceMax: maxPrice, onlyFree: true,
   slice: maxFloor, hover: null, selected: null,
 };
 const isMobile = innerWidth < 760;
-const lowPower = isMobile || (navigator.hardwareConcurrency || 8) <= 4;
+const gpuName = (() => { try { const c = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = c.getExtension('WEBGL_debug_renderer_info'), n = c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER); c.getExtension('WEBGL_lose_context')?.loseContext(); return String(n); } catch { return ''; } })();
+const lowPower = isMobile || (navigator.hardwareConcurrency || 8) <= 4 || /Intel|SwiftShader|Basic Render|Mali|Adreno|Radeon\(TM\) Graphics/i.test(gpuName); // встроенная видеокарта: без тяжёлых эффектов
 
 // ---------- рендер ----------
 const viewer = $('viewer');
 const renderer = new THREE.WebGLRenderer({ antialias: !lowPower, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? (isMobile ? 1.5 : 1) : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -737,17 +749,19 @@ function buildProcedural() {
   }
 
   for (const a of apartments) {
-    const { slot, tower: tw, floor } = a;
+    const { slot, tower: tw } = a, floor = a.floor - firstFloor(tw) + 1;
+    if (!tw._fit && a.kind !== 'apt') continue; // простая коробка без цоколя и крыши: магазины и пентхаусы видны в списке
     const fit = tw._fit;
     const g = new THREE.Group();
     if (fit) {
       // невидимый «объём» квартиры поверх готовой модели: для клика, статусов и ночных окон
       a.overlay = true;
-      g.position.set(tw.x + slot.x * fit.sx, fit.base + (floor - 1) * fit.fh, tw.z + slot.z * fit.sz);
+      g.position.set(tw.x + slot.x * fit.sx, spanOf(a, fit.base, fit.fh)[0], tw.z + slot.z * fit.sz * (a.kind === 'ph' ? 0.57 : 1));
       const om = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false, emissiveMap: nightMaps[(floor * 7 + a.num * 3) % 3] });
       const ob = new THREE.Mesh(unitBox, om);
-      ob.scale.set(slot.w * fit.sx + 0.5, fit.fh - 0.05, slot.d * fit.sz + 0.5); // чуть больше модели, чтобы окна были поверх фасада
-      ob.position.y = fit.fh / 2;
+      const [zA, zB] = spanOf(a, fit.base, fit.fh), pk = a.kind === 'ph' ? 0.66 : 1; if (pk < 1) g.position.x = tw.x + slot.x * fit.sx * pk;
+      ob.scale.set(slot.w * fit.sx * pk + 0.5, zB - zA - 0.05, slot.d * fit.sz * (pk < 1 ? 0.57 : 1) + 0.5); // чуть больше модели, чтобы окна были поверх фасада
+      ob.position.y = (zB - zA) / 2;
       ob.userData.apt = a;
       ob.renderOrder = 2;
       g.add(ob);
@@ -897,7 +911,8 @@ const SORTS = { cheap: (x, y) => x.price - y.price, dear: (x, y) => y.price - x.
 function matches(a) {
   if (state.favOnly) return favs.has(a.id); // избранное видно целиком, даже если квартиру уже продали
   if (state.onlyFree && a.status !== 'free') return false;
-  if (state.rooms.size && !state.rooms.has(a.rooms)) return false;
+  if (state.kind && a.kind !== state.kind) return false;
+  if (state.rooms.size && (a.kind === 'shop' || !state.rooms.has(Math.min(a.rooms, 4)))) return false;
   if (a.price > state.priceMax) return false;
   return true;
 }
@@ -968,9 +983,11 @@ function paint(a) {
   mat.depthWrite = mat.opacity > 0.9;
   mat.needsUpdate = true;
 }
+let awake = Infinity; const wake = () => { if (awake !== Infinity) awake = Math.max(awake, performance.now() + 1500); }; // до этого времени рисуем каждый кадр
+for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'input', 'click', 'resize']) addEventListener(e, () => wake(), { passive: true });
 let turnInfo = '';
 let photo = null; // облёт кадрами из Blender
-const paintAll = () => { apartments.forEach(paint); freshShadows(); photo?.paint(state.mode, state.slice); };
+const paintAll = () => { apartments.forEach(paint); freshShadows(); photo?.paint(state.mode === 'status' || state.kind ? 'status' : state.mode, state.slice); wake(); };
 
 function applySlice() {
   for (const s of slabs) {
@@ -984,8 +1001,8 @@ function applySlice() {
   for (const tw of project.towers) {
     const fit = tw._fit;
     if (!fit) continue;
-    const cut = state.slice < tw.floors;
-    fit.clip.constant = fit.base + state.slice * fit.fh;
+    const cut = state.slice < lastFloor(tw);
+    fit.clip.constant = state.slice < firstFloor(tw) ? fit.base : fit.base + (state.slice - firstFloor(tw) + 1) * fit.fh;
     for (const m of fit.mats) { m.clippingPlanes = cut ? [fit.clip] : null; m.clipShadows = true; m.needsUpdate = true; }
     // детали целиком выше среза прячем: иначе эффект мягких теней (AO) рисует их «призраки»
     for (const o of fit.parts) o.visible = !cut || o.userData.minY < fit.clip.constant;
@@ -1029,12 +1046,18 @@ function mortgage() {
 }
 
 function openCard(a) {
-  $('cTitle').textContent = `${t('apt')} ${a.tower.id}-${a.floor}-${a.num}`;
-  $('cSub').textContent = `${a.tower.name} · ${a.floor} ${t('floorShort')} · ${a.rooms} ${t('roomsShort')}`;
+  $('cTitle').textContent = `${unit(a)} ${a.id}`;
+  $('cSub').textContent = `${a.tower.name} · ${a.floor} ${t('floorShort')} · ${a.kind === 'shop' ? t('shopWhat') : `${a.rooms} ${t('roomsShort')}`}${a.kind === 'ph' ? ' · ' + t('phWhat') : ''}`;
   const b = $('cBadge');
   b.className = `badge ${a.status}`;
-  b.textContent = t(a.status);
-  $('cPlan').innerHTML = planSvg({ rooms: a.rooms, w: a.slot.w, d: a.slot.d }, t);
+  b.textContent = statusText(a);
+  $('cPlan').innerHTML = planSvg({ rooms: a.rooms, w: a.slot.w, d: a.slot.d, kind: a.kind }, t);
+  $('view3dBtn').classList.toggle('hidden', a.kind !== 'apt');
+  if (project.walk) { // у магазина ведём на улицу к витринам, у жилья — в квартиру
+    const st = a.kind === 'shop' && project.walkStreet; $('walkCard').href = st || project.walk;
+    $('walkCard').querySelector('img').src = st ? '/renders/fasad.jpg' : '/renders/gostinaya.jpg';
+    $('walkCard').querySelector('b').textContent = t(st ? 'walkStreet' : 'walkFlat'); $('walkCard').querySelector('small').textContent = t(st ? 'walkStreetNote' : 'walkNote');
+  }
   if (a.status !== 'free') finish = null;
   $('cArea').textContent = `${a.area} ${t('m2')}`;
   renderFinish(a);
@@ -1104,7 +1127,7 @@ function select(a, fly = true) {
     if (a.floor > state.slice) { state.slice = a.floor; $('sliceRange').value = a.floor; applySlice(); }
     if (a.mesh) placeSelBox(a);
     openCard(a);
-    if (photo?.on && !photo.has(a)) setView(false); // остальные блоки пока только в живом 3D
+    if (photo?.on && !photo.has(a) && project.live3d !== false) setView(false); // остальные блоки пока только в живом 3D
     if (fly && a.mesh) flyTo(a);
     if (isMobile) $('panel').classList.add('collapsed');
   } else {
@@ -1170,8 +1193,8 @@ function renderList() {
   for (const a of list.slice(0, 200)) {
     const el = document.createElement('button');
     el.className = 'item' + (state.selected === a ? ' sel' : '');
-    el.innerHTML = `<span class="t">${a.rooms} ${t('roomsShort')} · ${a.area} ${t('m2')}</span><span class="p">${money(a.price)}</span>` +
-      `<span class="s">${favs.has(a.id) ? '<i class="fav-mark">♥</i> ' : ''}${a.tower.name} · ${a.floor} ${t('floorShort')}</span><span class="s" style="text-align:right">${t(a.status)}</span>`;
+    el.innerHTML = `<span class="t">${what(a)} · ${a.area} ${t('m2')}</span><span class="p">${money(a.price)}</span>` +
+      `<span class="s">${favs.has(a.id) ? '<i class="fav-mark">♥</i> ' : ''}${a.tower.name} · ${a.floor} ${t('floorShort')}</span><span class="s" style="text-align:right">${statusText(a)}</span>`;
     el.onclick = () => select(a);
     frag.appendChild(el);
   }
@@ -1188,8 +1211,13 @@ function renderFavs() {
   const on = !!state.selected && favs.has(state.selected.id), b = $('cardFav');
   b.classList.toggle('on', on); b.title = t('favAdd'); b.setAttribute('aria-label', t('favAdd')); b.setAttribute('aria-pressed', on);
 }
+function setKind(k) {
+  state.kind = k; if (k === 'shop') { state.rooms.clear(); $('roomChips').querySelectorAll('button').forEach((x) => x.classList.remove('on')); }
+  $('kindChips').querySelectorAll('button').forEach((x) => { const on = x.dataset.kind === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  $('roomField').classList.toggle('hidden', k === 'shop');
+}
 function resetFilters() {
-  state.favOnly = false; state.rooms.clear(); state.priceMax = +$('priceRange').max; $('priceRange').value = state.priceMax;
+  state.favOnly = false; setKind(''); state.rooms.clear(); state.priceMax = +$('priceRange').max; $('priceRange').value = state.priceMax;
   $('roomChips').querySelectorAll('button').forEach((x) => x.classList.remove('on'));
   state.onlyFree = $('onlyFree').checked = true;
   applyFilters();
@@ -1210,7 +1238,6 @@ function applyLang() {
   $('langBtn').textContent = lang === 'ru' ? 'UZ' : 'RU';
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
   document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.title = t(el.dataset.i18nLabel); el.setAttribute('aria-label', el.title); });
-  if (photo?.on) photo.paint(state.mode, state.slice);
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
   renderStats();
   applyFilters();
@@ -1251,6 +1278,8 @@ timeRange.value = state.hour;
 timeRange.oninput = () => { state.hour = +timeRange.value; applyTime(); if (ue.active) ue.send({ type: 'time', value: String(state.hour) }); };
 $('langBtn').onclick = () => { lang = lang === 'ru' ? 'uz' : 'ru'; localStorage.setItem('lang', lang); applyLang(); };
 
+$('kindField').classList.toggle('hidden', !HAS_KINDS);
+$('kindChips').onclick = (e) => { const b = e.target.closest('button'); if (b) { setKind(b.dataset.kind); applyFilters(); } };
 $('roomChips').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const r = +b.dataset.rooms;
@@ -1328,7 +1357,7 @@ let closeDh = null;
 // переход «фасад → квартира»: камера подлетает к окнам, кадр плавно сменяется, квартира собирается на глазах
 let entering = false;
 function enterApartment(a) {
-  if (!a || entering || closeDh) return;
+  if (!a || a.kind !== 'apt' || entering || closeDh) return;
   entering = true;
   stopTour();
   $('card').classList.add('hidden');
@@ -1339,7 +1368,7 @@ function enterApartment(a) {
     flyCam(p.clone().addScaledVector(out, 7).add(new THREE.Vector3(0, 0.6, 0)), p, 0.9);
   }
   setTimeout(() => {
-    $('dhTitle').textContent = `${t('apt')} ${a.id} · ${a.rooms} ${t('roomsShort')} · ${a.area} ${t('m2')} · ${money(a.price)}`;
+    $('dhTitle').textContent = `${unit(a)} ${a.id} · ${a.rooms} ${t('roomsShort')} · ${a.area} ${t('m2')} · ${money(a.price)}`;
     const dh = $('dh');
     dh.classList.add('fading');
     dh.classList.remove('hidden', 'walking');
@@ -1456,7 +1485,7 @@ function showTip(a, ev) {
     tip.style.display = 'block';
     tip.style.left = ev.clientX + 14 + 'px';
     tip.style.top = ev.clientY + 14 + 'px';
-    tip.innerHTML = `<b>${a.rooms} ${t('roomsShort')} · ${a.area} ${t('m2')} · ${money(a.price)}</b>${a.tower.name}, ${a.floor} ${t('floorShort')} — ${t(a.status)}`;
+    tip.innerHTML = `<b>${what(a)} · ${a.area} ${t('m2')} · ${money(a.price)}</b>${a.tower.name}, ${a.floor} ${t('floorShort')} — ${statusText(a)}`;
   } else tip.style.display = 'none';
 }
 renderer.domElement.addEventListener('pointerleave', () => (tip.style.display = 'none'));
@@ -1487,20 +1516,20 @@ if (project.photo) {
       $('turnBar').style.left = center + 'px'; $('spinBtn').classList.toggle('on', !!photo?.spinning);
     } });
   if (photo) {
-    $('viewSeg').classList.remove('hidden');
+    $('viewSeg').classList.toggle('hidden', project.live3d === false);
+    if (photo.night) { $('lightSeg').classList.remove('hidden'); $('lightSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('lightSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); photo.light(b.dataset.light === 'night'); }; }
     $('viewSeg').onclick = (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.view === 'photo'); };
     $('turnL').onclick = () => photo.turn(-3); $('turnR').onclick = () => photo.turn(3);
     $('spinBtn').onclick = () => $('spinBtn').classList.toggle('on', photo.toggleSpin());
     addEventListener('keydown', (e) => { if (photo.on && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && $('dh').classList.contains('hidden')) { if (e.key === 'ArrowLeft') photo.turn(-1); if (e.key === 'ArrowRight') photo.turn(1); } });
-    photo.paint(state.mode, state.slice);
+    paintAll();
     setView(true);
     if (EMBED) photo.toggleSpin(true);
     applyLang();
     if (isMobile) $('panel').classList.add('collapsed');
     await photo.first;                          // дом уже на экране: снимаем заставку
     $('loading').classList.add('done');
-    // тяжёлое живое 3D: на телефоне только когда попросят, на компьютере чуть позже само
-    await (isMobile ? liveAsked : Promise.race([liveAsked, new Promise((ok) => setTimeout(ok, 2500))]));
+    await liveAsked;                            // живое 3D тяжёлое: собираем, только когда его попросят
   }
 }
 
@@ -1519,7 +1548,7 @@ updateEnv();
 applyLang();
 if (isMobile && !photo) $('panel').classList.add('collapsed');
 $('loading').classList.add('done');
-liveReady = true;
+liveReady = true; awake = performance.now() + 12000; // первые секунды догружаются текстуры
 if (photo && liveWaiting) setView(false);
 if (state.selected?.mesh) { const a = state.selected; placeSelBox(a); if (!photo?.on) flyTo(a); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -1557,7 +1586,8 @@ renderer.setAnimationLoop(() => {
     p.needsUpdate = true;
   }
   if (selBox.visible) selBox.material.opacity = 0.6 + 0.4 * Math.sin(clock.elapsedTime * 4);
-  controls.update();
+  const moved = controls.update();
+  if (!moved && !intro && !flight && !selBox.visible && !snow?.visible && !controls.autoRotate && performance.now() > awake) { spF = 0; spT = performance.now(); return; } // ничего не меняется — видеокарта отдыхает
   composer.render();
   if (!intro) watchSpeed();
 });

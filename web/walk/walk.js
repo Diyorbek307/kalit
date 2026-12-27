@@ -57,8 +57,10 @@ cam.layers.enable(LEAVES);
 // Комната считается дорого, поэтому не каждый кадр: сначала глубина, потом цвет только видимых точек, результат хранится.
 // Поверх каждый кадр ложатся люди и машины, листва на ветру и зерно камеры.
 const pre = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, colorWrite: false, vertexShader: 'invariant gl_Position;void main(){vec4 p=modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: 'void main(){}' });
-const target = () => { const t = new T.WebGLRenderTarget(4, 4, { samples: 4, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t.texture.colorSpace = T.NoColorSpace; t.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); return t; };
-const RT = [target(), target()];   // [на месте — полная чёткость, на ходу — сколько тянет видеокарта]
+const target = (samples) => { const t = new T.WebGLRenderTarget(4, 4, { samples, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t.texture.colorSpace = T.NoColorSpace; t.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); return t; };
+const GPU = (() => { try { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''); } catch { return ''; } })();
+const WEAK = /Intel|Mali|Adreno|PowerVR|SwiftShader|Basic Render/i.test(GPU);   // встроенная видеокарта: в движении сразу рисуем легче, стоя картинка полная
+const RT = [target(4), target(WEAK ? 2 : 4)];   // [на месте — полная чёткость, на ходу — сколько тянет видеокарта]
 const FU = { t: { value: null }, z: { value: null }, nf: { value: new T.Vector2() }, foc: { value: new T.Vector2() }, time: { value: 0 }, wind: { value: 0 } };
 const film = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: FU, depthFunc: T.AlwaysDepth, vertexShader: 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;uniform highp sampler2D z;uniform vec2 nf,foc;uniform float time,wind;
 float leaf(vec3 c){return smoothstep(.01,.06,c.g-max(c.b,c.r*.97));}
@@ -68,13 +70,13 @@ if(wind>0.){float g=leaf(c);if(g>0.){vec2 p=(u-.5)*d/foc;float s=wind/min(d,60.)
 vec2 n=floor(gl_FragCoord.xy)+fract(floor(time*18.)*vec2(.618,.414))*97.;float a=fract(52.9829189*fract(dot(n,vec2(.06711056,.00583715)))),b=fract(sin(dot(n,vec2(12.9898,78.233)))*43758.5453);
 o=vec4(c+(a+b-1.)*.013*(1.-.6*dot(c,vec3(.333))),1.);gl_FragDepth=q;}` })); film.frustumCulled = false; film.renderOrder = -1; film.visible = false; scene.add(film);
 const room = new T.Group(), far = new T.Mesh(new T.SphereGeometry(79, 48, 32), sky); far.frustumCulled = false; far.renderOrder = 1e6; scene.add(room, far); const PPL = crowd(scene, R, 'data/people/'), GRASS = plants(scene);   // живые прохожие
-let drawn = '', scale = 1, still = 0, cost = 0; const buf = new T.Vector2();
+let drawn = '', scale = WEAK ? .6 : 1, still = 0, cost = 0; const buf = new T.Vector2();
 function paint(t, xr) {
   if (xr) { film.visible = false; room.visible = far.visible = PPL.group.visible = GRASS.group.visible = true; R.render(scene, cam); return; }
   R.getDrawingBufferSize(buf); const e = cam.matrixWorld.elements, pose = [...e, cam.aspect, buf.x, buf.y].map(n => n.toFixed(4)).join(), pics = SC + room.children.length + R4.map(i => U['t' + i].value?.id + ':' + U.wt.value[i].toFixed(3)).join();
   if (pose !== paint.pose) { paint.pose = pose; still = t; } const calm = t - still > 140, A = RT[calm ? 0 : 1], key = calm + pose + pics;
-  if (key !== drawn) { drawn = key; const k = calm ? 1 : scale, w = Math.round(buf.x * k), h = Math.round(buf.y * k); if (A.width !== w || A.height !== h) A.setSize(w, h);
-    film.visible = PPL.group.visible = GRASS.group.visible = false; room.visible = far.visible = true; LEAF.uniforms.NS.value = calm && !TOUCH ? 16 : 7; R.setRenderTarget(A); R.autoClear = true; scene.overrideMaterial = pre; cam.layers.disable(LEAVES); R.render(scene, cam); cam.layers.enable(LEAVES); scene.overrideMaterial = null; R.autoClear = false; R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); }
+  if (key !== drawn) { drawn = key; const k = calm ? 1 : WEAK ? Math.min(scale / .6, 1) * Math.min(.75, Math.sqrt(4e5 / (buf.x * buf.y))) : scale, w = Math.round(buf.x * k), h = Math.round(buf.y * k); if (A.width !== w || A.height !== h) A.setSize(w, h);
+    film.visible = PPL.group.visible = GRASS.group.visible = false; room.visible = far.visible = true; LEAF.uniforms.NS.value = calm && !TOUCH ? 16 : 7; R.setRenderTarget(A); R.autoClear = true; if (calm || !WEAK) { scene.overrideMaterial = pre; cam.layers.disable(LEAVES); R.render(scene, cam); cam.layers.enable(LEAVES); scene.overrideMaterial = null; R.autoClear = false; } R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); }
   film.visible = PPL.group.visible = GRASS.group.visible = true; room.visible = far.visible = false; FU.t.value = A.texture; FU.z.value = A.depthTexture; FU.nf.value.set(cam.near, cam.far); const f = .5 / Math.tan(cam.fov * Math.PI / 360); FU.foc.value.set(f / cam.aspect, f); R.render(scene, cam);
 }
 // форма режется на куски 1,25 м: рисуем только то, что в кадре и не за стеной, от ближнего к дальнему
@@ -96,8 +98,17 @@ function cull() { // какие куски видны отсюда: лучи п�
   for (const m of room.children) { const [a, b, c, d] = m.userData.box; let on_ = m.userData.big || !G; for (let i = Math.max(0, A(a)); i <= Math.min(W - 1, A(b)) && !on_; i++) for (let j = Math.max(0, B(c)); j <= Math.min(H - 1, B(d)); j++) if (hit[j * W + i]) { on_ = true; break; }
     m.visible = on_; m.renderOrder = (m.userData.leaf ? 2e6 : 0) + (m.userData.big ? 5e5 : Math.hypot(Math.max(a - eye.x, 0, eye.x - b), Math.max(c - eye.z, 0, eye.z - d))); }
 }
+// сжатая форма (tools/blender/walk_pack.py) → обычный mesh.bin
+function unpack(a) {
+  const h = new DataView(a); if (h.getUint32(0, false) !== 0x5041434b) return a; const nv = h.getUint32(4, true), ni = h.getUint32(8, true), nl = h.getUint32(12, true), s = new Uint8Array(a, 32); let o = 28 + nv * 6; o += (4 - o % 4) % 4;
+  const b = new ArrayBuffer(o + ni * 4 + 8), w = new DataView(b), V = new Uint16Array(b, 28, nv * 3), I = new Uint32Array(b, o, ni); w.setUint32(4, nv, true); w.setUint32(8, ni, true); new Uint8Array(b, 12, 16).set(new Uint8Array(a, 16, 16)); w.setUint32(o + ni * 4, 0x4c454146, false); w.setUint32(o + ni * 4 + 4, nl, true);
+  for (let c = 0; c < 3; c++) for (let i = 0, p = c * nv * 2, q = 0; i < nv; i++) { const z = s[p + i] | s[p + nv + i] << 8; q = q + ((z >>> 1) ^ -(z & 1)) & 65535; V[i * 3 + c] = q; }
+  for (let i = 0, p = nv * 6, n = 0; i < ni; i++) { const k = n - (s[p + i] | s[p + ni + i] << 8 | s[p + ni * 2 + i] << 16 | s[p + ni * 3 + i] << 24); I[i] = k; if (k === n) n++; } return b;
+}
+// сколько уже скачано: показываем на стартовом экране
+const count = r => { const all = +r.headers.get('content-length'); if (!all || !r.body) return r.body; let got = 0; return r.body.pipeThrough(new TransformStream({ transform(c, k) { got += c.byteLength; if (!on) $('#msg').textContent = got < all ? `Загружаем: ${Math.round(got / all * 100)}%` : 'Почти готово…'; k.enqueue(c); } })); };
 async function shape(q) {
-  const gz = globalThis.DecompressionStream && await fetch(q + 'mesh.bin.gz').then(r => r.ok ? r : null, () => null), b = await (gz ? new Response(gz.body.pipeThrough(new DecompressionStream('gzip'))) : await fetch(q + 'mesh.bin')).arrayBuffer(), h = new DataView(b), nv = h.getUint32(4, true), ni = h.getUint32(8, true), st = h.getFloat32(12, true); let o = 28; const V = new Uint16Array(b, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
+  const gz = globalThis.DecompressionStream && await fetch(q + 'mesh.bin.gz').then(r => r.ok ? r : null, () => null), b = unpack(await (gz ? new Response(count(gz).pipeThrough(new DecompressionStream('gzip'))) : await fetch(q + 'mesh.bin')).arrayBuffer()), h = new DataView(b), nv = h.getUint32(4, true), ni = h.getUint32(8, true), st = h.getFloat32(12, true); let o = 28; const V = new Uint16Array(b, o, nv * 3); o += nv * 6; o += (4 - o % 4) % 4;
   const X0 = h.getFloat32(16, true), Z0 = h.getFloat32(24, true), e = o + ni * 4, nl = b.byteLength >= e + 8 && h.getUint32(e, false) === 0x4c454146 ? h.getUint32(e + 4, true) : 0, pos = new T.BufferAttribute(V, 3);   // в хвосте — сколько индексов занимает листва
   const parts = split(V, new Uint32Array(b, o, ni - nl), st, X0, Z0, pos); if (nl) parts.push(...split(V, new Uint32Array(b, o + (ni - nl) * 4, nl), st, X0, Z0, pos, true)); return () => { for (const m of room.children) m.geometry.dispose(); room.clear(); room.add(...parts); seenAt = ''; room.scale.setScalar(st); room.position.set(h.getFloat32(16, true), h.getFloat32(20, true), h.getFloat32(24, true)); room.updateMatrixWorld(); };
 }
@@ -191,7 +202,7 @@ function tick(t) {
   const dirx = -Math.sin(h), dirz = -Math.cos(h); near = LINKS.find(l => { const dx = l.x - P.x, dz = l.z - P.z, e = Math.hypot(dx, dz); return e < (l.r || 1.25) && (dx * dirx + dz * dirz) / (e || 1) > .35; }) || null;
   const ab = $('#act'); if (on && near && !moving) { const tx_ = (TOUCH ? '' : 'E  ') + near.label; if (ab.textContent !== tx_) ab.textContent = tx_; ab.style.display = 'block'; if (K.KeyE) { K.KeyE = 0; go(near); } } else ab.style.display = 'none';
   if (xr) { let p = false; for (const s of R.xr.getSession().inputSources) if (s.gamepad?.buttons?.[0]?.pressed) p = true; if (p && !vrA && near) go(near); vrA = p; }
-  if (on && !document.hidden && t - seen < 500) { slow = dt > 1 / 32 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > .5 && scale > .45) { scale *= .85; slow = 0; } } seen = t;   // слабая видеокарта: чуть ниже разрешение
+  if (on && !document.hidden && t - seen < 900) { slow = dt > (scale > .62 ? 1 / 44 : 1 / 32) ? slow + dt : Math.max(0, slow - dt * 2); if (slow > .3 && scale > .45) { scale *= .85; slow = 0; } } seen = t;   // слабая видеокарта: чуть ниже разрешение
   rig.position.set(P.x, 0, P.z);
   if (xr) { rig.rotation.y = yaw; } else { rig.rotation.y = 0; const still = matchMedia('(prefers-reduced-motion:reduce)').matches; cam.position.set(0, (S.settle ? NODES[0].h : EYE) + (still ? 0 : Math.sin(bob * 2) * .011 * speed), 0); cam.rotation.set(pitch, yaw, still ? 0 : Math.sin(bob) * .0016 * speed); }
   rig.updateMatrixWorld(); pick(); PPL.tick(dt, t, eye); FU.time.value = CALM ? 0 : t / 1000 % 3600; FU.wind.value = CALM ? 0 : (S.wind || 0) * (.25 + 1.1 * gust(t / 1000)); GRASS.tick(FU.time.value, FU.wind.value); SND.tick(t / 1000, eye, h, !!S.people, PPL.list, on); paint(t, xr); if (!xr) live(t); if (on && fr++ % 6 === 0 && !xr) drawMap();
@@ -229,6 +240,7 @@ async function render(job) {
 }
 const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 82 : 66; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
+if ((Q.get('scene') || 'street') === 'street') { document.title = 'Прогулка по улице Kalit'; $('#start h1').textContent = 'Пройдитесь по улице'; }
 await open(Q.get('scene') || 'street', Q.get('at')?.split(',').map(Number)); await sharp(); ask(); R.setAnimationLoop(tick);
 const how = TOUCH ? 'Левый палец — идти, правый — смотреть по сторонам.' : 'Идти: W A S D или стрелки. Смотреть: мышь. Быстрее: Shift. Звук: M. Выйти: Esc.';
 $('#msg').textContent = how; $('#go').disabled = false;

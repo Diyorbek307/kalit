@@ -56,6 +56,10 @@
         <button data-view="photo" data-i18n="photoView" class="on">Фото</button>
         <button data-view="live" data-i18n="liveView">3D</button>
       </div>
+      <div class="seg hidden" id="lightSeg">
+        <button data-light="day" data-i18n="day" class="on">День</button>
+        <button data-light="night" data-i18n="evening">Вечер</button>
+      </div>
       <div class="seg" id="modeSeg">
         <button data-mode="facade" data-i18n="facade" class="on">Фасад</button>
         <button data-mode="status" data-i18n="statuses">Статусы</button>
@@ -82,13 +86,22 @@
     <p class="personal hidden" id="personal"></p>
     <div class="stats" id="stats"></div>
 
-    <div class="field">
+    <div class="field hidden" id="kindField">
+      <div class="chips kinds" id="kindChips">
+        <button data-kind="" class="on" aria-pressed="true" data-i18n="kindAll">Всё</button>
+        <button data-kind="apt" data-i18n="kindApt">Квартиры</button>
+        <button data-kind="shop" data-i18n="kindShop">Магазины</button>
+        <button data-kind="ph" data-i18n="kindPh">Пентхаусы</button>
+      </div>
+    </div>
+
+    <div class="field" id="roomField">
       <div class="label" data-i18n="rooms">Комнат</div>
       <div class="chips" id="roomChips">
         <button data-rooms="1">1</button>
         <button data-rooms="2">2</button>
         <button data-rooms="3">3</button>
-        <button data-rooms="4">4</button>
+        <button data-rooms="4">4+</button>
       </div>
     </div>
 

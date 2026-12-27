@@ -39,7 +39,7 @@ for p in a['files'].split(';'):
             m = T.nodes.new('CompositorNodeMath'); m.operation = op
             for i, v in enumerate((x, y)): T.links.new(v, m.inputs[i]) if hasattr(v, 'links') else setattr(m.inputs[i], 'default_value', v)
             return m.outputs[0]
-        z = S['Depth']; k = mm('MULTIPLY', mm('SUBTRACT', 1, mm('POWER', 2.71828, mm('DIVIDE', mm('MAXIMUM', mm('SUBTRACT', mm('MINIMUM', z, 4000), 18), 0), -q[0]))), mm('LESS_THAN', z, 4000)); bl = T.nodes.new('CompositorNodeBlur'); bl.filter_type = 'GAUSS'; bl.size_x = bl.size_y = 3; T.links.new(k, bl.inputs[0]); mx = T.nodes.new('CompositorNodeMixRGB'); T.links.new(bl.outputs[0], mx.inputs[0]); T.links.new(d.outputs[0], mx.inputs[1]); mx.inputs[2].default_value = (*q[1:4], 1); T.links.new(mx.outputs[0], c.inputs[0])
+        z = S['Depth']; k = mm('MULTIPLY', mm('SUBTRACT', 1, mm('POWER', 2.71828, mm('DIVIDE', mm('MAXIMUM', mm('SUBTRACT', mm('MINIMUM', z, 8500), 18), 0), -q[0]))), mm('LESS_THAN', z, 8500)); bl = T.nodes.new('CompositorNodeBlur'); bl.filter_type = 'GAUSS'; bl.size_x = bl.size_y = 3; T.links.new(k, bl.inputs[0]); mx = T.nodes.new('CompositorNodeMixRGB'); T.links.new(bl.outputs[0], mx.inputs[0]); T.links.new(d.outputs[0], mx.inputs[1]); mx.inputs[2].default_value = (*q[1:4], 1); T.links.new(mx.outputs[0], c.inputs[0])
     else: T.links.new(d.outputs[0], c.inputs[0])
     h = open(p, 'rb').read(200000); i = h.index(b'dataWindow\0box2i\0') + 17 + 4      # у многослойного EXR im.size пуст — берём из заголовка
     x0, y0, x1, y1 = struct.unpack('<4i', h[i:i + 16])
