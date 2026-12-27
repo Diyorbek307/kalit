@@ -25,9 +25,10 @@ LINK = {                                                              # двер
     'mas': dict(start=[4.8, 6.1, 20], links=[dict(x=6.6, z=5.35, to='hal', at=[2.53, 6.2, 0], label='В прихожую')]),
     'ban': dict(start=[2.6, 4.7, 5], links=[dict(x=3.4, z=5.4, to='hal', at=[.87, 6.2, 0], label='В прихожую')]),
     'hal': dict(start=[1.7, 6.2, 0], links=[dict(x=3.4, z=4.8, r=1.7, to='liv', at=[1.45, 7.8, 0], label='В гостиную'), dict(x=.87, z=7, to='ban', at=[3.4, 4.7, 0], label='В ванную'), dict(x=2.53, z=7, to='mas', at=[5.9, 5.35, 90], label='В спальню'), dict(x=1.7, z=0, to='street', at=[0, -4.4, 180], label='На улицу')]),
-    'street': dict(start=[-10.8, -1.2, -58, 14], links=[dict(x=0, z=-6.6, r=2.2, to='kv', at=[8.4, .75, 180], label='Войти в квартиру')])}
+    'street': dict(start=[-11.25, -1.05, -58, 8], links=[dict(x=0, z=-6.6, r=2.2, to='kv', at=[8.4, .75, 180], label='Войти в квартиру')])}
 if scene == 'kv':
     LINK['kv']['rooms'] = [dict(name=r['name'], rects=r['rects']) for r in json.load(open('design/plan143/plan.json', encoding='utf-8'))['rooms']]
-json.dump(dict(mw=MW, **LINK.get(scene, {}), mh=MH, nodes=res, map=json.load(open(wmap))), open(os.path.join(out, 'scene.json'), 'w'))
+X = os.path.join('design', 'walk', scene + '.json'); X = json.load(open(X, encoding='utf-8')) if os.path.exists(X) else {}   # прохожие, машины, ветер, карта солнца
+json.dump(dict(**X, mw=MW, **LINK.get(scene, {}), mh=MH, nodes=res, map=json.load(open(wmap))), open(os.path.join(out, 'scene.json'), 'w'))
 
 print(scene, len(res), 'точек')

@@ -45,5 +45,7 @@ for p in a['files'].split(';'):
     x0, y0, x1, y1 = struct.unpack('<4i', h[i:i + 16])
     sc.render.resolution_x, sc.render.resolution_y = x1 - x0 + 1, y1 - y0 + 1; print('размер', x1 - x0 + 1, y1 - y0 + 1)
     sc.render.filepath = p.rsplit('.', 1)[0] + '.png'
+    if a.get('exr'):                                             # чистый линейный EXR: фон за окном квартиры
+        q = sc.render.image_settings; q.file_format = 'OPEN_EXR'; q.color_mode = 'RGB'; q.color_depth = '16'; q.exr_codec = 'DWAA'; sc.render.filepath = p.rsplit('.', 1)[0] + '_view.exr'
     bpy.ops.render.render(write_still=True); bpy.data.images.remove(im)
     print('DENOISE', p.replace('\\', '/').split('/')[-1], round(time.time() - t, 1), 'с', flush=True)

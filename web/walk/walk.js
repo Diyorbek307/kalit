@@ -1,6 +1,8 @@
 // Прогулка от первого лица по точкам, снятым в Cycles: каждая точка — панорама + глубина.
 // Форма комнаты — настоящая облегчённая геометрия, цвет на неё проецируется из ближайших точек, которые это место видят.
 import * as T from 'three';
+import { crowd } from './people.js';
+import { sound, gust } from './sound.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 let SC, D, S, M, NODES = [], LINKS = [], near = null;
 const TOUCH = matchMedia('(pointer:coarse)').matches, EYE = 1.62;
@@ -15,16 +17,47 @@ const FS = `precision highp float;precision highp int;in vec3 w;out vec4 o;unifo
 const float PI=3.14159265359;
 vec2 uvOf(vec3 r){return vec2(atan(r.x,-r.z)/(2.*PI)+.5,.5+asin(clamp(r.y,-1.,1.))/PI);}
 float err(highp sampler2D s,ivec2 p,ivec2 z,float inv){p.x=(p.x+z.x)%z.x;p.y=clamp(p.y,0,z.y-1);vec4 t=texelFetch(s,p,0);return abs(max((t.r*255.*256.+t.g*255.)/65535.,.25/60.)-inv)/inv;}
-void one(sampler2D t,highp sampler2D s,vec3 c,float k,inout vec4 a,inout vec4 b){if(k<=0.||a.a>k*150.)return;vec3 r=w-c;float d=length(r);r/=d;vec2 uv=uvOf(r);ivec2 z=textureSize(s,0);vec2 q=vec2(uv.x,1.-uv.y)*vec2(z)-.5;ivec2 p=ivec2(floor(q));float inv=.25/min(d,60.);
+float cov=0.;
+#ifdef FAR
+#define RAY(c) (normalize(w-cameraPosition)*79.)
+#else
+#define RAY(c) (w-c)
+#endif
+void one(sampler2D t,highp sampler2D s,vec3 c,float k,inout vec4 a,inout vec4 b){if(k<=0.||a.a>k*150.)return;vec3 r=RAY(c);float d=length(r);r/=d;vec2 uv=uvOf(r);ivec2 z=textureSize(s,0);vec2 q=vec2(uv.x,1.-uv.y)*vec2(z)-.5;ivec2 p=ivec2(floor(q));float inv=.25/min(d,60.);
 vec2 f=fract(q);vec4 bw=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y)+1e-3;vec4 e=vec4(err(s,p,z,inv),err(s,p+ivec2(1,0),z,inv),err(s,p+ivec2(0,1),z,inv),err(s,p+ivec2(1,1),z,inv));
 float tol=.018+.02/min(d,60.),mn=min(min(e.x,e.y),min(e.z,e.w));vec4 g=bw*smoothstep(vec4(tol*2.6),vec4(tol),e);float W=dot(g,vec4(1.));vec4 h=W>1e-4?g/W:vec4(equal(e,vec4(mn)))/dot(vec4(equal(e,vec4(mn))),vec4(1.));
 vec2 c2=vec2(p)+.5+vec2(h.y+h.w,h.z+h.w),u2=mix(c2/vec2(z),vec2(uv.x,1.-uv.y),smoothstep(.93,1.,W));vec3 col=textureLod(t,vec2(u2.x,1.-u2.y),0.).rgb;   // у края предмета берём только точки, лежащие на нём самом
-a+=vec4(col,1.)*k*W*W*W;if(mn<b.a)b=vec4(col,mn);}
+float j=distance(cameraPosition,c)/max(distance(cameraPosition,w),.05),q2=min(mn,.5)+j;W=max(W,.8*smoothstep(.16,.04,j));a+=vec4(col,1.)*k*W*W*W;cov=max(cov,W);if(q2<b.a)b=vec4(col,q2);}   // никто не видит точно — берём снимок, сделанный ближе всего к глазу: сдвиг будет наименьшим
 void main(){vec4 a=vec4(0.),b=vec4(.1,.09,.08,1e9);${R4.map(i => `one(t${i},d${i},c[${i}],wt[${i}],a,b);`).join('')}
-o=vec4(mix(b.rgb,a.rgb/max(a.a,1e-9),smoothstep(0.,1e-4,a.a)),1.);}`;
+o=vec4(mix(b.rgb,a.rgb/max(a.a,1e-9),smoothstep(0.,1e-4,a.a)),smoothstep(.02,.2,cov));}`;   // альфа — насколько точка видна хоть с одного снимка
 const U = { c: { value: R4.map(() => new T.Vector3()) }, wt: { value: R4.map(() => 0) } }; R4.forEach(i => { U['t' + i] = { value: null }; U['d' + i] = { value: null }; });
-const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, side: T.DoubleSide, vertexShader: 'out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: FS });
-const room = new T.Group(), far = new T.Mesh(new T.SphereGeometry(79, 48, 32), mat); far.frustumCulled = false; far.renderOrder = 1e6; scene.add(room, far);
+const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: U, side: T.DoubleSide, vertexShader: 'invariant gl_Position;out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: FS });
+// небо и вид за окном бесконечно далеко: важно только направление взгляда. У квартиры для этого есть отдельная чистая панорама far.jpg
+const sky = new T.ShaderMaterial({ glslVersion: T.GLSL3, defines: { FAR: 1 }, uniforms: U, side: T.DoubleSide, vertexShader: 'invariant gl_Position;out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: FS });
+const view = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { t: { value: null } }, side: T.DoubleSide, vertexShader: 'invariant gl_Position;out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: 'precision highp float;in vec3 w;out vec4 o;uniform sampler2D t;void main(){vec3 r=normalize(w-cameraPosition);o=vec4(textureLod(t,vec2(atan(r.x,-r.z)/6.28318531+.5,.5+asin(clamp(r.y,-1.,1.))/3.14159265),0.).rgb,1.);}' });
+// Комната считается дорого, поэтому не каждый кадр: сначала глубина, потом цвет только видимых точек, результат хранится.
+// Поверх каждый кадр ложатся люди и машины, листва на ветру и зерно камеры.
+const pre = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, colorWrite: false, vertexShader: 'invariant gl_Position;void main(){vec4 p=modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: 'void main(){}' });
+const target = () => { const t = new T.WebGLRenderTarget(4, 4, { samples: 4, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t.texture.colorSpace = T.NoColorSpace; t.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); return t; };
+const RT = [target(), target()];   // [на месте — полная чёткость, на ходу — сколько тянет видеокарта]
+const FU = { t: { value: null }, z: { value: null }, nf: { value: new T.Vector2() }, foc: { value: new T.Vector2() }, time: { value: 0 }, wind: { value: 0 } };
+const film = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: FU, depthFunc: T.AlwaysDepth, vertexShader: 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;uniform highp sampler2D z;uniform vec2 nf,foc;uniform float time,wind;
+float leaf(vec3 c){return smoothstep(.01,.06,c.g-max(c.b,c.r*.97));}
+void main(){float q=texture(z,u).r,d=nf.x*nf.y/(nf.y-q*(nf.y-nf.x));vec4 c4=texture(t,u);vec3 c=c4.rgb;
+if(c4.a<.98){vec2 px=1./vec2(textureSize(t,0));vec4 m=vec4(0.);for(int i=0;i<16;i++){float a=float(i)*2.4,l=1.+float(i)*.45;vec4 e=texture(t,u+vec2(cos(a),sin(a))*l*px);float k=e.a*e.a/l;m+=vec4(e.rgb,1.)*k;}if(m.a>.05)c=mix(m.rgb/m.a,c,c4.a);}   // не снятые крошки заполняем соседями
+if(wind>0.){float g=leaf(c);if(g>0.){vec2 p=(u-.5)*d/foc;float s=wind/min(d,60.);vec2 v=vec2(sin(time*1.3+p.x*1.1+p.y*1.7)+.5*sin(time*2.9+d*2.3+p.y*3.9),.6*sin(time*1.7+d*1.6+p.x*2.1));vec3 e=texture(t,u+v*s*foc).rgb;c=mix(c,e,g*leaf(e));}}   // листва на ветру
+vec2 n=floor(gl_FragCoord.xy)+fract(floor(time*18.)*vec2(.618,.414))*97.;float a=fract(52.9829189*fract(dot(n,vec2(.06711056,.00583715)))),b=fract(sin(dot(n,vec2(12.9898,78.233)))*43758.5453);
+o=vec4(c+(a+b-1.)*.013*(1.-.6*dot(c,vec3(.333))),1.);gl_FragDepth=q;}` })); film.frustumCulled = false; film.renderOrder = -1; film.visible = false; scene.add(film);
+const room = new T.Group(), far = new T.Mesh(new T.SphereGeometry(79, 48, 32), sky); far.frustumCulled = false; far.renderOrder = 1e6; scene.add(room, far); const PPL = crowd(scene, R, 'data/people/');   // живые прохожие
+let drawn = '', scale = 1, still = 0, cost = 0; const buf = new T.Vector2();
+function paint(t, xr) {
+  if (xr) { film.visible = false; room.visible = far.visible = PPL.group.visible = true; R.render(scene, cam); return; }
+  R.getDrawingBufferSize(buf); const e = cam.matrixWorld.elements, pose = [...e, cam.aspect, buf.x, buf.y].map(n => n.toFixed(4)).join(), pics = SC + room.children.length + R4.map(i => U['t' + i].value?.id + ':' + U.wt.value[i].toFixed(3)).join();
+  if (pose !== paint.pose) { paint.pose = pose; still = t; } const calm = t - still > 140, A = RT[calm ? 0 : 1], key = calm + pose + pics;
+  if (key !== drawn) { drawn = key; const k = calm ? 1 : scale, w = Math.round(buf.x * k), h = Math.round(buf.y * k); if (A.width !== w || A.height !== h) A.setSize(w, h);
+    film.visible = PPL.group.visible = false; room.visible = far.visible = true; R.setRenderTarget(A); R.autoClear = true; scene.overrideMaterial = pre; R.render(scene, cam); scene.overrideMaterial = null; R.autoClear = false; R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); }
+  film.visible = PPL.group.visible = true; room.visible = far.visible = false; FU.t.value = A.texture; FU.z.value = A.depthTexture; FU.nf.value.set(cam.near, cam.far); const f = .5 / Math.tan(cam.fov * Math.PI / 360); FU.foc.value.set(f / cam.aspect, f); R.render(scene, cam);
+}
 // форма режется на куски 1,25 м: рисуем только то, что в кадре и не за стеной, от ближнего к дальнему
 let seenAt = '';
 function split(V, I, st, x0, z0) {
@@ -73,7 +106,7 @@ const free = (x, z) => cell(x, z) === '0';
 const wall = (ax, az, bx, bz) => { const G = M.solid; if (G) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .06); for (let i = 1; i < n; i++) if (G[Math.floor((az + (bz - az) * i / n - M.z0) / M.step)]?.[Math.floor((ax + (bx - ax) * i / n - M.x0) / M.step)] === '1') return true; return false; } if (!M.walls) return false; const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .05); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (M.walls.some(w => x > w[0] && x < w[1] && z > w[2] && z < w[3])) return true; } return false; };
 const map = $('#map'), mc = map.getContext('2d'), v = new T.Vector2(); const P = new T.Vector3(); let yaw = 0, pitch = 0, speed = 0, bob = 0;
 async function open(name, at) {
-  const old = NODES, q = `data/${name}/`, d = await (await fetch(q + 'scene.json')).json(), put = await shape(q); SC = name; D = q; S = d; M = d.map; NODES = d.nodes; put(); LINKS = []; Promise.all((d.links || []).map(l => fetch(`data/${l.to}/scene.json`, { method: 'HEAD' }).then(r => r.ok ? l : null, () => null))).then(a => { if (S === d) LINKS = a.filter(Boolean); }); near = null;
+  const old = NODES, q = `data/${name}/`, d = await (await fetch(q + 'scene.json')).json(), [put, pic] = await Promise.all([shape(q), d.far ? fetch(q + 'far.jpg').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'flipY', ...(TOUCH || MAXT < 6144 ? { resizeWidth: 4096, resizeHeight: 2048 } : {}) })).catch(() => null) : null]); view.uniforms.t.value?.dispose(); view.uniforms.t.value = pic && mk(pic); far.material = pic ? view : sky; SC = name; D = q; S = d; M = d.map; NODES = d.nodes; put(); PPL.set(d); rest = 0; LINKS = []; Promise.all((d.links || []).map(l => fetch(`data/${l.to}/scene.json`, { method: 'HEAD' }).then(r => r.ok ? l : null, () => null))).then(a => { if (S === d) LINKS = a.filter(Boolean); }); near = null;
   const a = at || d.start || [NODES[0].x, NODES[0].z, 0]; P.set(a[0], 0, a[1]); yaw = (a[2] || 0) * Math.PI / 180; pitch = (a[3] || 0) * Math.PI / 180; v.set(0, 0);
   if (!free(P.x, P.z)) { let b = 1e9, x0 = P.x, z0 = P.z; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (M.rows[j][i] === '0') { const x = M.x0 + (i + .5) * M.step, z = M.z0 + (j + .5) * M.step, e = Math.hypot(x - x0, z - z0); if (e < b) { b = e; P.x = x; P.z = z; } } }
   map.width = M.nx * 2; map.height = M.nz * 2; for (const n of old) for (const k of ['hi', 'lo', 'dep']) n[k]?.dispose?.();
@@ -88,7 +121,7 @@ async function stream(own) {
     if (next) { try { await load(next.n); } catch { next.n.p = null; await new Promise(r => setTimeout(r, 1500)); } } else await new Promise(r => setTimeout(r, 300));
   }
 }
-let moving = false;
+let moving = false, rest = 0;
 async function go(l) { if (moving) return; moving = true; $('#fade').classList.add('on'); await new Promise(r => setTimeout(r, 360)); try { await open(l.to, l.at); drop(); L.ok = false; asked = 0; ask(); } finally { $('#fade').classList.remove('on'); moving = false; } }
 function move(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .03)); for (let i = 0; i < n; i++) { const x = P.x + dx / n, z = P.z + dz / n; if (free(x, z)) { P.x = x; P.z = z; } else if (Math.abs(dx) > Math.abs(dz) * .35 && free(x, P.z)) P.x = x; else if (Math.abs(dz) > Math.abs(dx) * .35 && free(P.x, z)) P.z = z; else { const l = Math.hypot(dx, dz) / n, h = Math.atan2(dz, dx); for (const t of [.4, -.4, .8, -.8, 1.2, -1.2]) { const u = P.x + Math.cos(h + t) * l * Math.cos(t), w = P.z + Math.sin(h + t) * l * Math.cos(t); if (free(u, w) && free(u + Math.cos(h + t) * .06, w + Math.sin(h + t) * .06)) { P.x = u; P.z = w; break; } } } } }
 
@@ -118,7 +151,7 @@ let plan = null, planOf = null;
 function drawPlan() { planOf = M; plan = document.createElement('canvas'); plan.width = map.width; plan.height = map.height; const c = plan.getContext('2d'); for (const [g, col] of M.solid ? [[M.solid, 'rgba(244,239,230,.3)'], [M.rows, 'rgba(244,239,230,.6)']] : [[M.rows, 'rgba(244,239,230,.82)']]) { c.fillStyle = col; for (let j = 0; j < M.nz; j++) for (let i = 0; i < M.nx; i++) if (g[j][i] === '0') c.fillRect(i * 2, j * 2, 2, 2); } map.style.width = M.nx > 250 ? (innerWidth < 600 ? '132px' : '210px') : ''; }
 function drawMap() { if (planOf !== M) drawPlan(); mc.clearRect(0, 0, map.width, map.height); mc.drawImage(plan, 0, 0); const rm = (S.rooms || []).find(q => q.rects.some(r => P.x > r[0] && P.x < r[1] && P.z > r[2] && P.z < r[3])), nm = $('#room'); if (rm ? nm.textContent !== rm.name : !S.rooms && nm.textContent) nm.textContent = rm ? rm.name : ''; const x = (P.x - M.x0) / M.step * 2, y = (P.z - M.z0) / M.step * 2; mc.fillStyle = '#a5461f'; mc.beginPath(); mc.arc(x, y, 6, 0, 7); mc.fill(); mc.beginPath(); mc.moveTo(x, y); mc.arc(x, y, 22, -yaw - Math.PI / 2 - .5, -yaw - Math.PI / 2 + .5); mc.globalAlpha = .4; mc.fill(); mc.globalAlpha = 1; }
 
-let last = performance.now(), snap = false, fr = 0, slow = 0, seen = 0, vrA = false; const fw = new T.Vector3();
+const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches; const SND = sound(); let home = null, last = performance.now(), snap = false, fr = 0, slow = 0, seen = 0, vrA = false; const fw = new T.Vector3();
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t; const xr = R.xr.isPresenting; let mx = joy.x, mz = joy.y;
   if (on) { mx += (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); mz += (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0); }
@@ -127,15 +160,18 @@ function tick(t) {
   let h = yaw; if (xr) { cam.getWorldDirection(fw); h = Math.atan2(-fw.x, -fw.z); }
   const run = K.ShiftLeft || K.ShiftRight ? 2.6 : 1.35, tx = (mx * Math.cos(h) + mz * Math.sin(h)) * run, tz = (-mx * Math.sin(h) + mz * Math.cos(h)) * run, a = 1 - Math.exp(-dt * 9);
   v.x += (tx - v.x) * a; v.y += (tz - v.y) * a; const ox = P.x, oz = P.z; if (v.lengthSq() > 1e-5) move(v.x * dt, v.y * dt);
+  rest = mx || mz || moving ? 0 : rest + dt;
+  if (S.settle && !xr && rest > .3) { // остановился: плавно доводим до ближайшей точки съёмки, там картинка — чистый снимок
+    if (!home || rest - dt <= .3) home = NODES.filter(n => n.ok && !wall(n.x, n.z, P.x, P.z)).map(n => ({ n, d: Math.hypot(n.x - P.x, n.z - P.z) })).sort((a, b) => a.d - b.d)[0]; if (home && home.d < S.settle) { const u = home.n.x - P.x, w = home.n.z - P.z, l = Math.hypot(u, w), q = Math.min(l, dt * Math.min(.9, (rest - .3) * 1.6, l * 3 + .02)); if (l > 1e-4) { P.x += u / l * q; P.z += w / l * q; } } } else home = null;
   const real = Math.hypot(P.x - ox, P.z - oz); bob += real * 4.4; speed += (Math.min(1, real / dt / 1.3) - speed) * a;
   // дверь рядом и в поле зрения — предложить войти
   const dirx = -Math.sin(h), dirz = -Math.cos(h); near = LINKS.find(l => { const dx = l.x - P.x, dz = l.z - P.z, e = Math.hypot(dx, dz); return e < (l.r || 1.25) && (dx * dirx + dz * dirz) / (e || 1) > .35; }) || null;
   const ab = $('#act'); if (on && near && !moving) { const tx_ = (TOUCH ? '' : 'E  ') + near.label; if (ab.textContent !== tx_) ab.textContent = tx_; ab.style.display = 'block'; if (K.KeyE) { K.KeyE = 0; go(near); } } else ab.style.display = 'none';
   if (xr) { let p = false; for (const s of R.xr.getSession().inputSources) if (s.gamepad?.buttons?.[0]?.pressed) p = true; if (p && !vrA && near) go(near); vrA = p; }
-  if (on && !document.hidden && t - seen < 500) { slow = dt > 1 / 32 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 2.5 && pr > .8) { pr *= .8; R.setPixelRatio(pr); size(); slow = 0; } } seen = t;   // слабая видеокарта: чуть ниже разрешение
+  if (on && !document.hidden && t - seen < 500) { slow = dt > 1 / 32 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > .5 && scale > .45) { scale *= .85; slow = 0; } } seen = t;   // слабая видеокарта: чуть ниже разрешение
   rig.position.set(P.x, 0, P.z);
-  if (xr) { rig.rotation.y = yaw; } else { rig.rotation.y = 0; const still = matchMedia('(prefers-reduced-motion:reduce)').matches; cam.position.set(0, EYE + (still ? 0 : Math.sin(bob * 2) * .011 * speed), 0); cam.rotation.set(pitch, yaw, still ? 0 : Math.sin(bob) * .0016 * speed); }
-  rig.updateMatrixWorld(); pick(); R.render(scene, cam); if (!xr) live(t); if (on && fr++ % 6 === 0 && !xr) drawMap();
+  if (xr) { rig.rotation.y = yaw; } else { rig.rotation.y = 0; const still = matchMedia('(prefers-reduced-motion:reduce)').matches; cam.position.set(0, (S.settle ? NODES[0].h : EYE) + (still ? 0 : Math.sin(bob * 2) * .011 * speed), 0); cam.rotation.set(pitch, yaw, still ? 0 : Math.sin(bob) * .0016 * speed); }
+  rig.updateMatrixWorld(); pick(); PPL.tick(dt, t, eye); FU.time.value = CALM ? 0 : t / 1000 % 3600; FU.wind.value = CALM ? 0 : (S.wind || 0) * (.25 + 1.1 * gust(t / 1000)); SND.tick(t / 1000, eye, h, !!S.people, PPL.list, on); paint(t, xr); if (!xr) live(t); if (on && fr++ % 6 === 0 && !xr) drawMap();
 }
 // ---------- живой Blender: остановился — приходит настоящий кадр Cycles с этого же места
 const shot = $('#shot'), tag = $('#tag'), who = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
@@ -151,7 +187,7 @@ function drop() { L.job++; L.sent = ''; shot.classList.remove('on'); if (L.id) {
 function live(t) {
   const q = cam.quaternion, key = [SC, eye.x, eye.y, eye.z, q.x, q.y, q.z, q.w, cam.aspect].map(n => typeof n === 'number' ? n.toFixed(4) : n).join();
   if (key !== L.key) { L.key = key; L.since = t; if (L.sent) drop(); return; }
-  if (on && !moving && L.ok && !L.sent && t - L.since > 280) { L.sent = key; render(++L.job); }
+  if (on && !moving && L.ok && !S.people && !L.sent && t - L.since > 280) { L.sent = key; render(++L.job); }
 }
 async function render(job) {
   const t0 = performance.now(), k = Math.min(1, Math.sqrt(1600 * 900 / (innerWidth * innerHeight * devicePixelRatio ** 2))) * devicePixelRatio, even = n => Math.max(160, Math.round(n / 2) * 2);
@@ -171,10 +207,12 @@ async function render(job) {
 const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 82 : 66; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 await open(Q.get('scene') || 'street', Q.get('at')?.split(',').map(Number)); ask(); R.setAnimationLoop(tick);
-const how = TOUCH ? 'Левый палец — идти, правый — смотреть по сторонам.' : 'Идти: W A S D или стрелки. Смотреть: мышь. Быстрее: Shift. Выйти: Esc.';
+const how = TOUCH ? 'Левый палец — идти, правый — смотреть по сторонам.' : 'Идти: W A S D или стрелки. Смотреть: мышь. Быстрее: Shift. Звук: M. Выйти: Esc.';
 $('#msg').textContent = how; $('#go').disabled = false;
-const enter = () => { on = true; $('#start').classList.add('hide'); $('#map').style.display = 'block'; $('#dot').classList.toggle('hide', TOUCH); const h = $('#hud'); h.textContent = how; h.classList.remove('hide'); setTimeout(() => h.style.opacity = 0, 6000); };
+const mute = () => { const b = $('#snd'); b.textContent = SND.muted ? 'Звук выключен' : 'Звук включён'; b.setAttribute('aria-pressed', String(!SND.muted)); };
+$('#snd').onclick = e => { e.currentTarget.blur(); SND.mute(!SND.muted); SND.start(); mute(); }; addEventListener('keydown', e => { if (on && e.code === 'KeyM' && !e.repeat) { SND.mute(!SND.muted); mute(); } }); mute();
+const enter = () => { on = true; SND.start(); $('#snd').classList.remove('hide'); $('#start').classList.add('hide'); $('#map').style.display = 'block'; $('#dot').classList.toggle('hide', TOUCH); const h = $('#hud'); h.textContent = how; h.classList.remove('hide'); setTimeout(() => h.style.opacity = 0, 6000); };
 $('#go').onclick = () => { enter(); if (!TOUCH) cv.requestPointerLock?.()?.catch?.(() => {}); };
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (!ok) return; const b = $('#vr'); b.classList.remove('hide'); b.onclick = async () => { const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] }); enter(); await R.xr.setSession(s); s.addEventListener('end', () => size()); }; }).catch(() => {});
 $('#act').onclick = () => near && go(near);
-window.__walk = { L, R, room, scene, cull, pick, P, look, enter, K, open, go, get pr() { return pr; }, get SC() { return SC; }, get near() { return near; }, get yaw() { return yaw; }, set yaw(x) { yaw = x; }, get NODES() { return NODES; } };
+window.__walk = { PPL, SND, paint, U, get scale() { return scale; }, RT, L, R, room, scene, cull, pick, P, look, enter, K, open, go, get pr() { return pr; }, get SC() { return SC; }, get near() { return near; }, get yaw() { return yaw; }, set yaw(x) { yaw = x; }, get NODES() { return NODES; } };

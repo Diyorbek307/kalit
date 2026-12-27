@@ -10,6 +10,10 @@ for o in bpy.data.objects:                                          # люди �
         print('человек', o.name, c.round(1), 'убран' if near else 'остался')
         if near:
             kill.append(o)
+for o in bpy.data.objects:                                          # стоящие сканы тоже: на их месте ходят живые люди (kalit_people.py); сидящих на скамьях оставляем
+    if o.name.startswith('Hum') and o not in kill:
+        c = o.matrix_world.translation; far = abs(c.x) > 22 or not -.5 < c.y < 7
+        if not far and 'Sitting' not in o.data.name and 'Bettina' not in o.data.name: kill.append(o); print('человек', o.name, o.data.name, 'убран')
 for o in kill:
     bpy.data.objects.remove(o)
 

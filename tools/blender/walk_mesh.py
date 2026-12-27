@@ -30,7 +30,7 @@ def light(ob):
                 while True:
                     mod.ratio = r_; bpy.context.view_layer.update(); mm = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get())); qv, qt = tris(mm)
                     tr_ = BVHTree.FromPolygons(qv.tolist(), qt.tolist()); far = np.percentile([(tr_.find_nearest(Vector(x))[3] or 0) * sc_ for x in smp], 98) if len(qt) else 9
-                    if far < float(a.get('tol', .004)) or r_ >= 1 or len(qt) > 90000:
+                    if far < (float(a.get('ptol', .12)) if ob.name.startswith('PRX_') else float(a.get('tol', .004))) or r_ >= 1 or len(qt) > 90000:
                         break
                     r_ = min(1, r_ * 2)
                 pv, pt = qv, qt; bpy.data.objects.remove(tmp)

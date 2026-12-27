@@ -17,10 +17,11 @@ button:focus-visible{outline:3px solid var(--br);outline-offset:2px}button[disab
 #tag{position:fixed;right:18px;bottom:max(16px,env(safe-area-inset-bottom));font-size:14px;text-shadow:0 1px 6px #000;pointer-events:none}#tag.on::before{content:'';display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--br);animation:p 1s infinite alternate}@keyframes p{to{opacity:.25}}
 .hide{display:none!important}
 #room{position:fixed;right:16px;top:calc(max(16px,env(safe-area-inset-top)) + 134px);font-size:15px;text-shadow:0 1px 6px #000;pointer-events:none}@media(max-width:600px){#room{top:calc(max(16px,env(safe-area-inset-top)) + 86px);right:12px}}
+#snd{position:fixed;left:16px;top:max(16px,env(safe-area-inset-top));background:rgba(20,17,14,.5);color:var(--ink);font-size:14px;padding:0 16px;min-height:44px}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
 <canvas id="c"></canvas><div id="shot"></div><div id="tag" role="status"></div><div id="dot" class="hide"></div><canvas id="map"></canvas><div id="room" role="status"></div><div id="joy"><i></i></div>
-<button id="act"></button><div id="fade"></div>
+<button id="snd" class="hide" aria-pressed="true"></button><button id="act"></button><div id="fade"></div>
 <div id="hud" class="hide"></div>
 <div id="start"><h1>Пройдитесь по квартире</h1><p id="msg">Загружаем комнату…</p><div class="row"><button id="go" disabled>Войти</button><button id="vr" class="alt hide">Открыть в VR</button></div></div>
 <script type="module" src="./walk.js"></script></body></html>
