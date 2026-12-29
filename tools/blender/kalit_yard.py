@@ -111,7 +111,7 @@ def asphalt():
     m1 = N_('MixRGB'); m1.blend_type = 'MULTIPLY'; m1.inputs[0].default_value = 1; L_(b.inputs['Base Color'].links[0].from_socket, m1.inputs[1]); L_(mx.outputs[0], m1.inputs[2])
     oil = N_('MixRGB'); L_(noise(.8, .66, .76, 0, .55, 6), oil.inputs[0]); L_(m1.outputs[0], oil.inputs[1]); oil.inputs[2].default_value = (.018, .018, .019, 1)       # пятна масла
     L_(oil.outputs[0], b.inputs['Base Color']); bpy.data.materials.remove(B_); return A_
-AS = swap('asphalt', asphalt()); PV = swap('pave', scan('YPave', 'concrete_pavers_02', 2.0, '#A39A8D', bump=1.35, spots=.14)); CU = swap('curb', scan('YCurb', 'road_damaged_clean', 1.6, '#A8A39A', box=True, fleck=.10, spots=.10)); GR = swap('OrbGrass', scan('YTurf', 'grass_ground', 2.2, '#46542A', bump=1.0, spots=.22))
+AS = swap('asphalt', asphalt()); PV = swap('pave', scan('YPave', 'concrete_pavers_02', 2.0, '#918879', bump=1.35, spots=.14)); CU = swap('curb', scan('YCurb', 'road_damaged_clean', 1.6, '#A8A39A', box=True, fleck=.10, spots=.10)); GR = swap('OrbGrass', scan('YTurf', 'grass_ground', 2.2, '#566634' if a.get('grass', '1') == '1' else '#62783A', bump=1.0, spots=.26))
 for l_ in list(TP.values()):                                         # приствольные круги у деревьев на газоне
     for x, y in l_:
         if abs(x) < 62 and -78 < y < 80 and ground_z(x, y) > .1:
@@ -153,7 +153,7 @@ def inside(P, X, Y):
         q = (y1 > Y) != (y2 > Y); r_ ^= q & (X < (x2 - x1) * (Y - y1) / ((y2 - y1) or 1e-9) + x1); x1, y1 = x2, y2
     return r_
 TILES = [m for n, m in NT.items() if 'grass' in n]; ng = 0
-for x0, x1, y0, y1, r in LAWNS:
+for x0, x1, y0, y1, r in LAWNS if a.get('grass', '1') == '1' else []:      # grass=0 — с высоты хватает скана газона, травинки только затеняют друг друга
     C_ = [(cx + r * math.cos(t), cy_ + r * math.sin(t)) for cx, cy_, t0 in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)) for t in [math.radians(t0 + 90 * q / 8) for q in range(9)]]; O_ = [p for p in OBST if max(q[0] for q in p) > x0 and min(q[0] for q in p) < x1 and max(q[1] for q in p) > y0 and min(q[1] for q in p) < y1]
     def ok(X, Y, h):
         r_ = np.ones(len(X), bool)

@@ -314,9 +314,10 @@ if NIGHT:                                                            # вече�
             cr.operation = 'GREATER_THAN'; cr.inputs[1].default_value = 1 - f('lit', .42); t.links.new(wn.outputs['Value'], cr.inputs[0])
             lv = {'in0': 1.0, 'in1': .8, 'in2': .55, 'in_wood': .45, 'in_curt': 1.1, 'in_curt2': .7}[nm] * f('room', .55); ml = t.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = lv; t.links.new(cr.outputs[0], ml.inputs[0])
             hs.inputs[1].default_value = (1, .50, .20, 1); hs.inputs[2].default_value = (1, .74, .46, 1); t.links.new(wn.outputs['Color'], hs.inputs[0]); t.links.new(hs.outputs[0], B_[0].inputs['Emission Color']); t.links.new(ml.outputs[0], B_[0].inputs['Emission Strength'])
-    LP = []                                                          # фонари вдоль всех улиц рядом с комплексом
+if NIGHT or a.get('yard', '1') == '1':
+    LP = []                                                          # фонари вдоль всех улиц рядом с комплексом: столбы стоят всегда, свет только вечером
     ld = bpy.data.lights.new('StreetLamp', 'POINT'); ld.energy = f('lamp', 420); ld.color = (1, .72, .42); ld.shadow_soft_size = .25
-    bm_ = bpy.data.materials.new('LampBall'); bm_.use_nodes = True; bm_.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1, .74, .45, 1); bm_.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 30
+    bm_ = bpy.data.materials.new('LampBall'); bm_.use_nodes = True; bm_.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1, .74, .45, 1); bm_.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 30 if NIGHT else 0
     me = bpy.data.meshes.new('LampBall'); b_ = bmesh.new(); bmesh.ops.create_uvsphere(b_, u_segments=10, v_segments=6, radius=.28); bmesh.ops.create_cone(b_, segments=6, radius1=.07, radius2=.06, depth=7, matrix=Matrix.Translation((0, 0, -3.6))); b_.to_mesh(me); b_.free(); me.materials.append(bm_); pm_ = bpy.data.materials.get('anod'); me.materials.append(pm_)
     for q in me.polygons: q.material_index = int(q.center.z < -.3)
     for y in (-15.2, 2.2, *[q + s_ * 6.4 for q in YS if abs(q) < 200 for s_ in (-1, 1)]):
@@ -325,7 +326,14 @@ if NIGHT:                                                            # вече�
         for i in range(-7, 9): LP.append((x, i * 22 + 4))
     LP += [(x, y) for x in (-20, 20) for y in (-25, -38, -57, -70, 42, 56, 70)] + [(x, 38.6) for x in range(-55, 60, 18)]
     for x, y in LP:
-        put(me, Matrix.Translation((x, y, 7.0)), 'Lamp'); o = bpy.data.objects.new('LampL', ld); o.location = (x, y, 6.4); LAY.objects.link(o); o.visible_glossy = False; o.visible_camera = False
+        if a.get('yard', '1') == '1':                                     # не в кроне и не в машине: отходим вдоль дорожки, пока не станет свободно
+            for d_ in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
+                u, v = (x + d_, y) if abs(y) > 24 and abs(x) > 24 or abs(y) < 24 else (x, y + d_)
+                if np.hypot(TXY[:, 0] - u, TXY[:, 1] - v).min() > 2.6 and not ONROAD(u, v, .1) and not any(abs(u - p) < q_ + .4 and abs(v - r) < w + .4 for p, r, q_, w in CARXY) and not any(x0 - .3 < u < x1 + .3 and y0 - .3 < v < y1 + .3 for x0, x1, y0, y1, _ in OURS): x, y = u, v; break
+            else: continue
+        put(me, Matrix.Translation((x, y, 7.0)), 'Lamp')
+        if not NIGHT: continue
+        o = bpy.data.objects.new('LampL', ld); o.location = (x, y, 6.4); LAY.objects.link(o); o.visible_glossy = False; o.visible_camera = False
     print('фонарей', len(LP), flush=True)
 
 cd = bpy.data.cameras.new('Orbit'); co = bpy.data.objects.new('Orbit', cd); sc.collection.objects.link(co); sc.camera = co; cd.lens = LENS; cd.clip_start = .5; cd.clip_end = 9000
