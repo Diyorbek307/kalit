@@ -124,6 +124,9 @@ def flat(nm, col, rough=.9):
 
 
 GR = ground('OrbGrass', 'leafy_grass_diff_1k.jpg', 3.0, (.34, .52, .24)); FAR = ground('OrbFar', 'leafy_grass_diff_1k.jpg', 9.0, (.30, .42, .22), (.55, 1.15)); AS = bpy.data.materials['asphalt']; CU = bpy.data.materials['curb']; PV = bpy.data.materials['pave']; WP = flat('OrbLine', (.72, .72, .70)); WA = flat('OrbWater', (.02, .06, .07), .04)
+if a.get('yard', '1') == '1':                                         # вода: мелкая рябь вместо ровной краски
+    t = WA.node_tree; b = [n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'][0]; g, nz, bp = (t.nodes.new('ShaderNode' + k) for k in ('NewGeometry', 'TexNoise', 'Bump')); nz.inputs['Scale'].default_value, nz.inputs['Detail'].default_value, nz.inputs['Distortion'].default_value = 2.6, 4, 1.2; bp.inputs['Distance'].default_value = .035; b.inputs['Base Color'].default_value = (.035, .075, .075, 1); b.inputs['IOR'].default_value = 1.33
+    t.links.new(g.outputs['Position'], nz.inputs['Vector']); t.links.new(nz.outputs[0], bp.inputs['Height']); t.links.new(bp.outputs[0], b.inputs['Normal'])
 for o in bpy.data.objects:
     if o.name.split('.')[0] == 'Ground': o.data.materials.clear(); o.data.materials.append(FAR); o.scale = (6, 6, 1)
 
@@ -140,7 +143,10 @@ def slab(nm, x0, x1, y0, y1, z, mat, r=0.0):
 
 def lawn(x0, x1, y0, y1, r=3.0):
     LAWNS.append((x0, x1, y0, y1, r))
-    slab('Curb', x0 - .18, x1 + .18, y0 - .18, y1 + .18, .10, CU, r + .2); slab('Lawn', x0, x1, y0, y1, .13, GR, r)
+    if a.get('yard', '1') != '1': slab('Curb', x0 - .18, x1 + .18, y0 - .18, y1 + .18, .10, CU, r + .2); slab('Lawn', x0, x1, y0, y1, .13, GR, r); return
+    slab('Lawn', x0, x1, y0, y1, .13, GR, r); T_ = [(sx, sy, math.radians(t0 + 90 * q / 8)) for sx, sy, t0 in ((1, -1, -90), (1, 1, 0), (-1, 1, 90), (-1, -1, 180)) for q in range(9)]; n = 36      # бордюр кольцом: стоит над газоном и над плиткой
+    V = [((x1 - r if sx > 0 else x0 + r) + (r + d) * math.cos(t), (y1 - r if sy > 0 else y0 + r) + (r + d) * math.sin(t), z) for d, z in ((0, -.1), (0, .165), (.012, .175), (.138, .175), (.15, .16), (.15, -.1)) for sx, sy, t in T_]
+    me = bpy.data.meshes.new('CurbRing'); me.from_pydata(V, [], [[k * n + i, (k + 1) * n + i, (k + 1) * n + (i + 1) % n, k * n + (i + 1) % n] for k in range(5) for i in range(n)]); me.materials.append(CU); LAY.objects.link(bpy.data.objects.new('CurbRing', me))
 
 
 def ring(cx, cy_, r0, r1, z, mat, n=72):
@@ -166,11 +172,12 @@ def tree(x, y, h, gap=3.4):
     if abs(x) < 16 and 40 < y < 59: return                           # площадка
     if a.get('yard', '1') == '1' and (24 < abs(x) < 58 and 39 < y < 57.6 or abs(x) < 15 and 60 < y < 77.6): return   # детская, тренажёры, перголы
     if any((x - u) ** 2 + (y - v) ** 2 < gap * gap for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in TP.get((k[0] + i, k[1] + j), ())): return
+    if a.get('yard', '1') == '1' and any(x0 - 1.1 < x < x1 + 1.1 and y0 - 1.1 < y < y1 + 1.1 and not (x0 + .9 < x < x1 - .9 and y0 + .9 < y < y1 - .9) for x0, x1, y0, y1, _ in LAWNS): return   # на кромке газона деревья не сажают
     me = TR[RN.randrange(len(TR))]; h = min(h, 5.2) if 'olive' in me.name else h * 1.25 if 'jaca' in me.name else h; s = h / TH_[me.name]; w = s * RN.uniform(.85, 1.15); put(me, Matrix.Translation((x, y, 0)) @ Matrix.Rotation(RN.uniform(0, 6.28), 4, 'Z') @ Matrix.Diagonal((w, w, s, 1)), 'OrbTree', True); TP.setdefault(k, []).append((x, y))
 
 
 # ---- машины: каждая одной сеткой
-CARS = []
+CARS = []; CARXY = []
 for k in 'CarA CarB CarC CarD CarE CarH Park0 Park1 Park2 Park3 Park4 Park5 Park6'.split():
     q = [o for o in bpy.data.objects if o.name.startswith(k + '_p') and o.type == 'MESH']
     if not q: continue
@@ -187,7 +194,12 @@ if a.get('yard', '1') == '1':                                         # белы
 
 
 def car(x, y, ang, z=.02):
-    x, y, ang = x + RN.uniform(-.14, .14), y + RN.uniform(-.16, .16), ang + math.radians(RN.uniform(-2.2, 2.2)); me, _ = CARS[RN.randrange(len(CARS))]; put(me, Matrix.Translation((x, y, z)) @ Matrix.Rotation(ang, 4, 'Z'), 'OrbCar')
+    x, y, ang = x + RN.uniform(-.14, .14), y + RN.uniform(-.16, .16), ang + math.radians(RN.uniform(-2.2, 2.2)); me, w_ = CARS[RN.randrange(len(CARS))]
+    if a.get('yard', '1') == '1':
+        c, s_ = abs(math.cos(ang)), abs(math.sin(ang)); hx, hy = 2.7 * c + 1.15 * s_, 2.7 * s_ + 1.15 * c
+        if any(abs(x - u) < hx + p and abs(y - v) < hy + q for u, v, p, q in CARXY): return
+        CARXY.append((x, y, hx, hy)); ang += 0 if w_ > 0 else math.pi      # часть моделей смотрит назад: разворачиваем по ходу
+    put(me, Matrix.Translation((x, y, z)) @ Matrix.Rotation(ang, 4, 'Z'), 'OrbCar')
 
 
 # ---- улицы: главная вдоль x, поперечные вдоль y, параллельные через два ряда домов
@@ -214,7 +226,7 @@ for x in XS[:8]:
         lane = RN.choice((-1, 1)); car(x + lane * 2.3, y, math.pi / 2 if lane > 0 else -math.pi / 2)
 
 # ---- сквер через улицу и двор за домами
-slab('ParkBase', -62.4, 62.4, -77.8, -18, .02, PV)
+slab('ParkBase', -62.4, 62.4, -77.8, -17.9, .002 if a.get('yard', '1') == '1' else .02, PV)
 for x0, x1, y0, y1 in ((-59, -22, -45, -20), (22, 59, -45, -20), (-59, -22, -75.5, -49), (22, 59, -75.5, -49), (-18.5, 18.5, -29, -20), (-18.5, 18.5, -75.5, -66)): lawn(x0, x1, y0, y1, 5.0 if x1 - x0 < 38 and y1 - y0 > 12 else 3.5)
 ring(0, -47.5, 9.2, 10.0, .42, CU); ring(0, -47.5, 0.01, 9.2, .30, WA); ring(0, -47.5, 2.0, 2.4, .75, CU)
 for q in range(230):
@@ -249,7 +261,7 @@ for y, s in rows + [(ys[0] - 24, 1), (ys[-1] + 24, 0)]:
             for q in Q:
                 if not blocks(x + q['hx'], y, q['hx'], q['hy'], q['h']):
                     if RN.random() < .93:
-                        put(q['me'], Matrix.Translation((x + q['hx'], y, 0)) @ Matrix.Rotation(math.pi if s else 0, 4, 'Z'), 'OrbHouse'); HOUSES.append((x, x + 2 * q['hx'], y - q['hy'], y + q['hy'], q['h'])); cnt += 1
+                        put(q['me'], Matrix.Translation((x + q['hx'], y, 0)) @ Matrix.Rotation(math.pi if s else 0, 4, 'Z') @ Matrix.Diagonal((1, 1, RN.choice((.72, .86, 1, 1.12, 1.28)) if a.get('yard', '1') == '1' and not blocks(x + q['hx'], y, q['hx'], q['hy'], q['h'] * 1.3) else 1, 1)), 'OrbHouse'); HOUSES.append((x, x + 2 * q['hx'], y - q['hy'], y + q['hy'], q['h'])); cnt += 1
                     g = 2 * q['hx']; break
             x += (g or 16) + RN.uniform(4, 9)
 print('домов', cnt, flush=True)
@@ -273,6 +285,7 @@ for y in YS + [-15.4, 2.6]:                                          # алле�
             if all(abs(x - q) > 8 for q in XS): tree(x, y + s * 6.9, RN.uniform(6, 8.5), 4)
 for q in range(5200):                                                # пояс зелени до гор
     r_ = 860 + 2300 * RN.random() ** 1.5; t = RN.uniform(0, 6.2832); tree(r_ * math.cos(t), r_ * math.sin(t), RN.uniform(9, 16), 6)
+if a.get('yard', '1') == '1': exec(compile(open(os.path.join(HERE, 'kalit_logic.py'), encoding='utf-8').read(), 'kalit_logic', 'exec'))
 print('деревьев', sum(map(len, TP.values())), 'видов', len(TR), flush=True)
 from mathutils import noise as NO                                  # горы на горизонте: гребни из шума, выше на северо-востоке
 MT = flat('OrbHill', (.075, .085, .075)); n, nr = 900, 26; V, F_ = [], []
@@ -326,4 +339,5 @@ for i in ([int(v) for v in a['list'].split(',')] if a.get('list') else range(N))
     V_ = a['cam'].split('/')[i % len(a['cam'].split('/'))].split(';') if a.get('cam') else None; cd.lens = float(V_[2]) if V_ and len(V_) > 2 else LENS
     eye, at = [Vector(map(float, q.split(','))) for q in V_[:2]] if V_ else (Vector(CAM[i]), Vector((CX, CY, TH)))   # cam=глаз;цель;объектив/следующий… — отдельные ракурсы
     co.location = eye; co.rotation_euler = (at - co.location).to_track_quat('-Z', 'Y').to_euler()   # кадр 0 — со стороны улицы, дальше против часовой
+    cd.dof.use_dof = bool(V_ and len(V_) > 3); cd.dof.focus_distance, cd.dof.aperture_fstop = (at - eye).length, float(V_[3]) if V_ and len(V_) > 3 else 8
     cy.seed = i; sc.render.filepath = o_; t = time.time(); bpy.ops.render.render(write_still=True); print('КАДР', i, round(time.time() - t, 1), 'с', flush=True)

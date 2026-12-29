@@ -28,3 +28,7 @@ Poly Haven (CC0), наши модели из blender_v9 (кроме house_reside
 
 ## Природа двора (29.12.2026)
 Poly Haven, CC0: деревья tree_small_02, jacaranda_tree, island_tree_02; кусты searsia_lucida, shrub_02; цветы flower_gazania, periwinkle_plant, celandine_01; трава grass_bermuda_01; поверхности playground_sand, rubberized_track, wood_floor_deck, precast_stone_paving, yellow_flower_mulch. Лежат в assets-inbox/polyhaven_nature, собираются скриптом tools/blender/kalit_nature.py.
+
+## Земля улицы и доводка кадров (29.12.2026)
+- Асфальт, плитка, земля в лунках: Poly Haven `road_damaged_clean`, `asphalt_02`, `concrete_pavers_02`, `brown_mud_03`, `grass_ground` — CC0.
+- Доводка кадров на своём компьютере (`tools/photo_finish.py`): Realistic Vision V5.1 — CreativeML OpenRAIL-M; ControlNet 1.1 Tile — OpenRAIL; VAE ft-MSE — MIT. Сами модели в репозиторий не кладём, на снимках указывать автора не нужно, запрещённые применения из лицензии соблюдать.
