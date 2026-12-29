@@ -64,7 +64,7 @@ export async function setupPhoto({ base, apartments, colors, onPick, onHover, on
     const cover = 2 * Math.max(c, W - c) / o.w, whole = (right - left) / ((o.wide || 0.34) * o.w);  // весь экран по ширине; дом целиком
     const k = Math.max(cover, Math.min(H / o.hgt, whole)), over = H - o.hgt * k;
     if (zone) { // площадка двора — ближе и по центру
-      const P = ringOf(zone), z = Math.max(cover, k * 1.35), [sx, sy] = cam(((Math.round(target) % o.n) + o.n) % o.n).at([P.reduce((v, q) => v + q[0], 0) / P.length, P.reduce((v, q) => v + q[1], 0) / P.length, zone.z]);
+      const P = ringOf(zone), z = Math.max(cover, k * 1.65), [sx, sy] = cam(((Math.round(target) % o.n) + o.n) % o.n).at([P.reduce((v, q) => v + q[0], 0) / P.length, P.reduce((v, q) => v + q[1], 0) / P.length, zone.z]);
       return { k: z, x: Math.min(0, Math.max(W - o.w * z, c - sx * z)), y: Math.min(0, Math.max(H - o.hgt * z, H * 0.5 - sy * z)), c };
     }
     if (sel) { // выбранное помещение — крупнее и посередине свободного места

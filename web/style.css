@@ -338,7 +338,7 @@ body[data-tab] .panel { bottom: 100px; }
 .strip button:hover, .strip button.on { opacity: 1; }
 .strip button.on { box-shadow: 0 0 0 2px var(--on); }
 .strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
-body:not(.photo-on) .strip, body.embed .dock, body[data-tab=flats] .strip { display: none; }
+body:not(.photo-on) .strip, body.embed .dock, body[data-tab=flats] .strip, body[data-tab=yard] .strip { display: none; }
 body.photo-on .turn { left: auto; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); transform: none; }
 body.photo-on .slice, body.photo-on #modeSeg { display: none; }
 .yard { position: fixed; left: 12px; top: 88px; width: 320px; padding: 18px; border-radius: var(--radius); box-shadow: var(--lift); z-index: 3; display: grid; gap: 12px; }
