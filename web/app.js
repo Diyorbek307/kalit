@@ -1057,7 +1057,7 @@ function openCard(a) {
   $('view3dBtn').classList.toggle('hidden', a.kind !== 'apt');
   if (project.walk) { // у магазина ведём сразу внутрь образца магазина, у жилья — в квартиру
     const st = a.kind === 'shop' && project.walkStreet, k = (a.num - 1) % 4; $('walkCard').href = st ? `${st}${st.includes('?') ? '&' : '?'}at=${[-9.9, -3.3, 3.3, 9.9][k]},${project.shopInside ? '-7.2' : '-3.6'},0,-4` : project.walk;   // пока магазины внутри не сняты, ведём к витринам
-    $('walkCard').querySelector('img').src = st ? (project.shopInside ? `/renders/shop${k + 1}.jpg` : '/renders/fasad.jpg') : '/renders/gostinaya.jpg';
+    $('walkCard').querySelector('img').src = st ? (project.shopInside ? `/renders/shop${k + 1}.jpg` : '/renders/fasad.jpg?v=2') : '/renders/gostinaya.jpg?v=2';
     $('walkCard').querySelector('b').textContent = t(st ? (project.shopInside ? 'walkShop' : 'walkFront') : 'walkFlat'); $('walkCard').querySelector('small').textContent = t(st ? (project.shopInside ? 'walkShopNote' : 'walkFrontNote') : 'walkNote');
   }
   if (a.status !== 'free') finish = null;
@@ -1335,6 +1335,7 @@ if (typeof project.walk === 'string' && /^\/[\w/?=&-]*$/.test(project.walk) && !
   for (const id of ['walkBtn', 'walkCard']) { $(id).href = project.walk; $(id).classList.remove('hidden'); }
 }
 if (PROGRESS.length && !EMBED) $('progressBtn').classList.remove('hidden');
+function shotButton(img) { const b = document.createElement('button'); b.type = 'button'; b.className = 'shot-open'; b.setAttribute('aria-label', img.alt || t('renders')); b.append(img); return b; }
 function openGallery(withRenders) {
   const months = new Map();
   for (const p of PROGRESS) { if (!months.has(p.month)) months.set(p.month, []); months.get(p.month).push(p); }
@@ -1345,7 +1346,7 @@ function openGallery(withRenders) {
     grid.className = 'gallery-grid';
     for (const p of list) {
       const f = document.createElement('figure'), i = document.createElement('img');
-      i.src = p.url; i.loading = 'lazy'; i.alt = p.caption || ''; f.append(i);
+      i.src = p.url; i.loading = 'lazy'; i.alt = p.caption || ''; f.append(shotButton(i));
       if (p.caption) { const c = document.createElement('figcaption'); c.textContent = p.caption; f.append(c); }
       grid.append(f);
     }
@@ -1353,7 +1354,7 @@ function openGallery(withRenders) {
   });
   if (withRenders) {
     const sec = document.createElement('section'), grid = document.createElement('div'); grid.className = 'gallery-grid';
-    for (const p of places.gallery) { const f = document.createElement('figure'), i = document.createElement('img'), c = document.createElement('figcaption'); i.src = p.img; i.loading = 'lazy'; c.textContent = i.alt = p[lang]; f.append(i, c); grid.append(f); }
+    for (const p of places.gallery) { const f = document.createElement('figure'), i = document.createElement('img'), c = document.createElement('figcaption'); i.src = p.img; i.loading = 'lazy'; c.textContent = i.alt = p[lang]; f.append(shotButton(i), c); grid.append(f); }
     sec.append(grid); secs.unshift(sec);
   }
   $('gallery').querySelector('h2').textContent = t(withRenders ? 'renders' : 'progress');
@@ -1362,7 +1363,29 @@ function openGallery(withRenders) {
 }
 $('progressBtn').onclick = () => openGallery(false);
 $('galleryClose').onclick = () => $('gallery').classList.add('hidden');
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('gallery').classList.add('hidden'); });
+// фото на весь экран: нажатие по снимку в галерее, листание стрелками, кнопками и пальцем
+const shots = () => [...$('galleryBody').querySelectorAll('img')];
+let shotAt = 0, shotX = null;
+function showShot(k) {
+  const all = shots(); if (!all.length) return;
+  shotAt = (k + all.length) % all.length; const i = all[shotAt];
+  $('shotImg').src = i.src; $('shotImg').alt = i.alt; $('shotCap').textContent = [i.alt, `${shotAt + 1} / ${all.length}`].filter(Boolean).join(' · ');
+  $('shot').classList.toggle('single', all.length < 2);
+  if ($('shot').classList.contains('hidden')) { $('shot').classList.remove('hidden'); $('shotClose').focus(); }
+}
+function hideShot() { $('shot').classList.add('hidden'); shots()[shotAt]?.closest('button')?.focus(); }
+$('galleryBody').addEventListener('click', (e) => { const i = e.target.closest('.shot-open')?.querySelector('img'); if (i) showShot(shots().indexOf(i)); });
+$('shotClose').onclick = hideShot; $('shotPrev').onclick = () => showShot(shotAt - 1); $('shotNext').onclick = () => showShot(shotAt + 1);
+$('shot').addEventListener('click', (e) => { if (e.target === $('shot')) hideShot(); });
+$('shot').addEventListener('touchstart', (e) => { shotX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$('shot').addEventListener('touchend', (e) => { if (shotX === null) return; const d = e.changedTouches[0].clientX - shotX; shotX = null; if (Math.abs(d) > 45) showShot(shotAt + (d < 0 ? 1 : -1)); }, { passive: true });
+document.addEventListener('keydown', (e) => {
+  if (!$('shot').classList.contains('hidden')) {
+    if (e.key === 'Escape') hideShot(); else if (e.key === 'ArrowLeft') showShot(shotAt - 1); else if (e.key === 'ArrowRight') showShot(shotAt + 1); else return;
+    e.stopImmediatePropagation(); e.preventDefault(); return;
+  }
+  if (e.key === 'Escape') $('gallery').classList.add('hidden');
+});
 
 // ---------- нижнее меню: обзор, подбор, двор, галерея, прогулка ----------
 let places = { views: [], zones: [], gallery: [] }, zone = null;

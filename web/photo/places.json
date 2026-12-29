@@ -11,11 +11,16 @@
     { "id": "parking", "z": 0.1, "turn": -2, "poly": [[-61, 31.5], [61, 31.5], [61, 37], [-61, 37]], "ru": ["Парковка", "вдоль двора, у каждого блока"], "uz": ["Avtoturargoh", "hovli bo‘ylab, har bir blok yonida"] }
   ],
   "gallery": [
-    { "img": "/renders/fasad.jpg", "ru": "Фасад", "uz": "Fasad" },
-    { "img": "/renders/gostinaya.jpg", "ru": "Гостиная", "uz": "Mehmonxona" },
-    { "img": "/renders/kuhnya.jpg", "ru": "Кухня", "uz": "Oshxona" },
-    { "img": "/renders/spalnya.jpg", "ru": "Спальня", "uz": "Yotoqxona" },
-    { "img": "/renders/vannaya.jpg", "ru": "Ванная", "uz": "Hammom" },
-    { "img": "/renders/prihozhaya.jpg", "ru": "Прихожая", "uz": "Dahliz" }
+    { "img": "/renders/fasad.jpg?v=2", "ru": "Фасад", "uz": "Fasad" },
+    { "img": "/renders/gostinaya.jpg?v=2", "ru": "Гостиная", "uz": "Mehmonxona" },
+    { "img": "/renders/gostinaya_divan.jpg?v=2", "ru": "Гостиная: диван", "uz": "Mehmonxona: divan" },
+    { "img": "/renders/kuhnya.jpg?v=2", "ru": "Кухня", "uz": "Oshxona" },
+    { "img": "/renders/kuhnya_ostrov.jpg?v=2", "ru": "Кухня: остров", "uz": "Oshxona: orol stol" },
+    { "img": "/renders/spalnya.jpg?v=2", "ru": "Спальня", "uz": "Yotoqxona" },
+    { "img": "/renders/spalnya_okno.jpg?v=2", "ru": "Спальня: вид из окна", "uz": "Yotoqxona: derazadan ko‘rinish" },
+    { "img": "/renders/vannaya.jpg?v=2", "ru": "Ванная", "uz": "Hammom" },
+    { "img": "/renders/vannaya_okno.jpg?v=2", "ru": "Ванная: у окна", "uz": "Hammom: deraza oldida" },
+    { "img": "/renders/prihozhaya.jpg?v=2", "ru": "Прихожая", "uz": "Dahliz" },
+    { "img": "/renders/prihozhaya_konsol.jpg?v=2", "ru": "Прихожая: консоль", "uz": "Dahliz: konsol" }
   ]
 }

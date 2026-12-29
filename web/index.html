@@ -179,7 +179,7 @@
       <div><span data-i18n="perM2">За м²</span><b id="cPerM2"></b></div>
     </div>
 
-    <a class="walk-card hidden" id="walkCard" target="_blank" rel="noopener"><img src="/renders/gostinaya.jpg" alt="" loading="lazy"><span><b data-i18n="walkFlat">Прогулка по квартире</b><small data-i18n="walkNote">Образец отделки, фотокачество</small></span></a>
+    <a class="walk-card hidden" id="walkCard" target="_blank" rel="noopener"><img src="/renders/gostinaya.jpg?v=2" alt="" loading="lazy"><span><b data-i18n="walkFlat">Прогулка по квартире</b><small data-i18n="walkNote">Образец отделки, фотокачество</small></span></a>
     <div class="finish hidden" id="finishBox"><div class="label" data-i18n="finish">Отделка</div><div class="finish-list" id="finishList"></div></div>
 
     <details class="mortgage">
@@ -213,6 +213,10 @@
   <div class="gallery hidden" id="gallery" role="dialog" aria-modal="true">
     <div class="gallery-head"><h2 data-i18n="progress">Ход стройки</h2><button class="close" id="galleryClose" aria-label="Закрыть">✕</button></div>
     <div class="gallery-body" id="galleryBody"></div>
+  </div>
+  <div class="shot hidden" id="shot" role="dialog" aria-modal="true" aria-labelledby="shotCap">
+    <img id="shotImg" alt=""><p id="shotCap"></p>
+    <button id="shotPrev" class="shot-nav" aria-label="←">‹</button><button id="shotNext" class="shot-nav" aria-label="→">›</button><button id="shotClose" class="close" aria-label="✕">✕</button>
   </div>
 
   <div class="loading" id="loading"><div class="ld"><img src="/brand/mark.svg" alt="Kalit"><span>Загрузка 3D…</span></div></div>

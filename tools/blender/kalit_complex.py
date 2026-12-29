@@ -347,5 +347,6 @@ for i in ([int(v) for v in a['list'].split(',')] if a.get('list') else range(N))
     V_ = a['cam'].split('/')[i % len(a['cam'].split('/'))].split(';') if a.get('cam') else None; cd.lens = float(V_[2]) if V_ and len(V_) > 2 else LENS
     eye, at = [Vector(map(float, q.split(','))) for q in V_[:2]] if V_ else (Vector(CAM[i]), Vector((CX, CY, TH)))   # cam=глаз;цель;объектив/следующий… — отдельные ракурсы
     co.location = eye; co.rotation_euler = (at - co.location).to_track_quat('-Z', 'Y').to_euler()   # кадр 0 — со стороны улицы, дальше против часовой
+    if a.get('pano'): cd.type, cd.panorama_type = 'PANO', 'EQUIRECTANGULAR'      # вид из окна для сцен комнат: круговой снимок с высоты квартиры, середина смотрит на цель
     cd.dof.use_dof = bool(V_ and len(V_) > 3); cd.dof.focus_distance, cd.dof.aperture_fstop = (at - eye).length, float(V_[3]) if V_ and len(V_) > 3 else 8
     cy.seed = i; sc.render.filepath = o_; t = time.time(); bpy.ops.render.render(write_still=True); print('КАДР', i, round(time.time() - t, 1), 'с', flush=True)
