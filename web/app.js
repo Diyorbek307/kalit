@@ -23,6 +23,7 @@ const I18N = {
     kindAll: 'Всё', kindApt: 'Квартиры', kindShop: 'Магазины', kindPh: 'Пентхаусы', shop: 'Магазин', ph: 'Пентхаус', shopWhat: 'вход с улицы', phWhat: 'два уровня, своя терраса', salesHall: 'Торговый зал', living: 'Кухня-гостиная', master: 'Спальня', cabinet: 'Кабинет', terrace: 'Терраса', level: 'уровень', store: 'Склад', streetDoor: 'вход с улицы', day: 'День', evening: 'Вечер', walkStreet: 'Прогулка по улице у дома', walkStreetNote: 'Как витрины выглядят с тротуара', nothingShort: 'Ничего не нашлось',
     sortCheap: 'Сначала дешевле', sortDear: 'Сначала дороже', sortArea: 'Больше площадь', sortFloor: 'Выше этаж', favs: 'Избранное', favAdd: 'В избранное', nothing: 'Ничего не нашлось', reset: 'Сбросить фильтры',
     side0: 'Вид с улицы', side1: 'Правый торец', side2: 'Вид со двора', side3: 'Левый торец', turnLeft: 'Повернуть влево', turnRight: 'Повернуть вправо', spin: 'Крутить дом',
+    navHome: 'Обзор', navFlats: 'Подбор', navYard: 'Двор', navGallery: 'Галерея', navWalk: 'Прогулка', sound: 'Звук улицы', yardTitle: 'Двор и окружение', yardWalk: 'Пройтись по улице', renders: 'Фасад и интерьеры', viewN: 'Ракурс',
     photoView: 'Фото', liveView: '3D', facade: 'Фасад', statuses: 'Статусы', rooms: 'Комнат', priceUpTo: 'Цена до', onlyFree: 'Только свободные',
     found: 'Найдено', free: 'Свободна', reserved: 'Бронь', sold: 'Продана', floor: 'Этаж', all: 'Все',
     area: 'Площадь', price: 'Цена', perM2: 'За м²', mortgage: 'Ипотека / рассрочка', down: 'Взнос, %',
@@ -32,13 +33,14 @@ const I18N = {
     notAvailable: 'Уже продано', kitchen: 'Кухня', bath: 'С/у', hall: 'Холл', room: 'Комната', balcony: 'Балкон',
     tour: 'Облёт', view3d: 'Смотреть в 3D', back: '← Назад к ЖК', powered: 'Работает на', photoreal: 'Фотореализм', exitPhotoreal: '← 3D-режим',
     walk: 'Прогулка', overview: 'Вид сверху', walkHint: 'Тяните — осмотреться · нажмите на пол — перейти · WASD',
-    walkFlat: 'Прогулка по квартире', walkNote: 'Образец отделки, фотокачество', finish: 'Отделка', noFinish: 'Без отделки', included: 'в цене', progress: 'Ход стройки',
+    walkFront: 'Подойти к витринам', walkFrontNote: 'Прогулка по улице, фотокачество', walkShop: 'Зайти в магазин', walkShopNote: 'Пример оформления, фотокачество', walkFlat: 'Прогулка по квартире', walkNote: 'Образец отделки, фотокачество', finish: 'Отделка', noFinish: 'Без отделки', included: 'в цене', progress: 'Ход стройки',
     personal: 'Ваш менеджер: {m}. Он видит, какие квартиры вы открываете по этой ссылке.',
   },
   uz: {
     kindAll: 'Hammasi', kindApt: 'Xonadonlar', kindShop: 'Do‘konlar', kindPh: 'Pentxauslar', shop: 'Do‘kon', ph: 'Pentxaus', shopWhat: 'ko‘chadan kirish', phWhat: 'ikki qavatli, o‘z terrasasi', salesHall: 'Savdo zali', living: 'Oshxona-mehmonxona', master: 'Yotoqxona', cabinet: 'Kabinet', terrace: 'Terrasa', level: 'daraja', store: 'Ombor', streetDoor: 'ko‘chadan kirish', day: 'Kun', evening: 'Kechqurun', walkStreet: 'Uy oldidagi ko‘cha bo‘ylab sayr', walkStreetNote: 'Vitrinalar yo‘lakdan qanday ko‘rinadi', nothingShort: 'Hech narsa topilmadi',
     sortCheap: 'Avval arzoni', sortDear: 'Avval qimmati', sortArea: 'Maydoni kattasi', sortFloor: 'Yuqori qavat', favs: 'Tanlanganlar', favAdd: 'Tanlanganlarga', nothing: 'Bunday xonadon yo‘q', reset: 'Filtrlarni tozalash',
     side0: 'Ko‘cha tomondan', side1: 'O‘ng yon', side2: 'Hovli tomondan', side3: 'Chap yon', turnLeft: 'Chapga burish', turnRight: 'O‘ngga burish', spin: 'Uyni aylantirish',
+    navHome: 'Umumiy', navFlats: 'Tanlash', navYard: 'Hovli', navGallery: 'Galereya', navWalk: 'Sayr', sound: 'Ko‘cha ovozi', yardTitle: 'Hovli va atrof', yardWalk: 'Ko‘cha bo‘ylab yurish', renders: 'Fasad va interyerlar', viewN: 'Ko‘rinish',
     photoView: 'Foto', liveView: '3D', facade: 'Fasad', statuses: 'Holati', rooms: 'Xonalar', priceUpTo: 'Narxi gacha', onlyFree: 'Faqat bo‘shlar',
     found: 'Topildi', free: 'Bo‘sh', reserved: 'Bron', sold: 'Sotilgan', floor: 'Qavat', all: 'Hammasi',
     area: 'Maydon', price: 'Narx', perM2: 'm² uchun', mortgage: 'Ipoteka / muddatli to‘lov', down: 'Boshl. to‘lov, %',
@@ -48,7 +50,7 @@ const I18N = {
     notAvailable: 'Xonadon mavjud emas', kitchen: 'Oshxona', bath: 'Hammom', hall: 'Dahliz', room: 'Xona', balcony: 'Balkon',
     tour: 'Aylanish', view3d: '3D ko‘rish', back: '← Majmuaga qaytish', powered: 'Ishlaydi:', photoreal: 'Fotorealizm', exitPhotoreal: '← 3D rejim',
     walk: 'Sayr', overview: 'Yuqoridan', walkHint: 'Torting — atrofga qarash · polga bosing — o‘tish · WASD',
-    walkFlat: 'Xonadon bo‘ylab sayr', walkNote: 'Pardoz namunasi, fotosifat', finish: 'Pardoz', noFinish: 'Pardozsiz', included: 'narxda', progress: 'Qurilish jarayoni',
+    walkFront: 'Vitrinalar oldiga', walkFrontNote: 'Ko‘cha bo‘ylab sayr, fotosifat', walkShop: 'Do‘konga kirish', walkShopNote: 'Bezak namunasi, fotosifat', walkFlat: 'Xonadon bo‘ylab sayr', walkNote: 'Pardoz namunasi, fotosifat', finish: 'Pardoz', noFinish: 'Pardozsiz', included: 'narxda', progress: 'Qurilish jarayoni',
     personal: 'Menejeringiz: {m}. U shu havola orqali qaysi xonadonlarni ochganingizni ko‘radi.',
   },
 };
@@ -1053,10 +1055,10 @@ function openCard(a) {
   b.textContent = statusText(a);
   $('cPlan').innerHTML = planSvg({ rooms: a.rooms, w: a.slot.w, d: a.slot.d, kind: a.kind }, t);
   $('view3dBtn').classList.toggle('hidden', a.kind !== 'apt');
-  if (project.walk) { // у магазина ведём на улицу к витринам, у жилья — в квартиру
-    const st = a.kind === 'shop' && project.walkStreet; $('walkCard').href = st || project.walk;
-    $('walkCard').querySelector('img').src = st ? '/renders/fasad.jpg' : '/renders/gostinaya.jpg';
-    $('walkCard').querySelector('b').textContent = t(st ? 'walkStreet' : 'walkFlat'); $('walkCard').querySelector('small').textContent = t(st ? 'walkStreetNote' : 'walkNote');
+  if (project.walk) { // у магазина ведём сразу внутрь образца магазина, у жилья — в квартиру
+    const st = a.kind === 'shop' && project.walkStreet, k = (a.num - 1) % 4; $('walkCard').href = st ? `${st}${st.includes('?') ? '&' : '?'}at=${[-9.9, -3.3, 3.3, 9.9][k]},${project.shopInside ? '-7.2' : '-3.6'},0,-4` : project.walk;   // пока магазины внутри не сняты, ведём к витринам
+    $('walkCard').querySelector('img').src = st ? (project.shopInside ? `/renders/shop${k + 1}.jpg` : '/renders/fasad.jpg') : '/renders/gostinaya.jpg';
+    $('walkCard').querySelector('b').textContent = t(st ? (project.shopInside ? 'walkShop' : 'walkFront') : 'walkFlat'); $('walkCard').querySelector('small').textContent = t(st ? (project.shopInside ? 'walkShopNote' : 'walkFrontNote') : 'walkNote');
   }
   if (a.status !== 'free') finish = null;
   $('cArea').textContent = `${a.area} ${t('m2')}`;
@@ -1124,6 +1126,7 @@ function select(a, fly = true) {
   if (a && ue?.active) ue.send({ type: 'select', id: a.id });
   selBox.visible = !!a;
   if (a) {
+    if (photo?.on && document.body.dataset.tab !== 'flats') setTab('flats');
     if (a.floor > state.slice) { state.slice = a.floor; $('sliceRange').value = a.floor; applySlice(); }
     if (a.mesh) placeSelBox(a);
     openCard(a);
@@ -1242,6 +1245,7 @@ function applyLang() {
   renderStats();
   applyFilters();
   applySlice();
+  renderYard();
   if (state.selected) openCard(state.selected);
 }
 
@@ -1331,10 +1335,11 @@ if (typeof project.walk === 'string' && /^\/[\w/?=&-]*$/.test(project.walk) && !
   for (const id of ['walkBtn', 'walkCard']) { $(id).href = project.walk; $(id).classList.remove('hidden'); }
 }
 if (PROGRESS.length && !EMBED) $('progressBtn').classList.remove('hidden');
-function openGallery() {
+function openGallery(withRenders) {
   const months = new Map();
   for (const p of PROGRESS) { if (!months.has(p.month)) months.set(p.month, []); months.get(p.month).push(p); }
-  $('galleryBody').replaceChildren(...[...months].map(([m, list]) => {
+  if (!withRenders && !months.size) return;
+  const secs = [...months].map(([m, list]) => {
     const sec = document.createElement('section'), h = document.createElement('h3'), grid = document.createElement('div');
     h.textContent = new Date(m + '-15').toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ', { month: 'long', year: 'numeric' });
     grid.className = 'gallery-grid';
@@ -1345,12 +1350,59 @@ function openGallery() {
       grid.append(f);
     }
     sec.append(h, grid); return sec;
-  }));
+  });
+  if (withRenders) {
+    const sec = document.createElement('section'), grid = document.createElement('div'); grid.className = 'gallery-grid';
+    for (const p of places.gallery) { const f = document.createElement('figure'), i = document.createElement('img'), c = document.createElement('figcaption'); i.src = p.img; i.loading = 'lazy'; c.textContent = i.alt = p[lang]; f.append(i, c); grid.append(f); }
+    sec.append(grid); secs.unshift(sec);
+  }
+  $('gallery').querySelector('h2').textContent = t(withRenders ? 'renders' : 'progress');
+  $('galleryBody').replaceChildren(...secs);
   $('gallery').classList.remove('hidden'); $('galleryClose').focus();
 }
-$('progressBtn').onclick = openGallery;
+$('progressBtn').onclick = () => openGallery(false);
 $('galleryClose').onclick = () => $('gallery').classList.add('hidden');
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('gallery').classList.add('hidden'); });
+
+// ---------- нижнее меню: обзор, подбор, двор, галерея, прогулка ----------
+let places = { views: [], zones: [], gallery: [] }, zone = null;
+function setTab(tab) {
+  if (tab === 'gallery') { openGallery(true); return; }
+  if (tab !== 'flats' && state.selected) select(null);
+  document.body.dataset.tab = tab;
+  $('nav').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); });
+  $('panel').classList.toggle('hidden', tab !== 'flats'); $('panel').classList.remove('collapsed');
+  $('yard').classList.toggle('hidden', tab !== 'yard');
+  if (photo?.on) { // в подборе дом сразу раскрашен по статусам, в обзоре чистый
+    state.mode = tab === 'flats' ? 'status' : 'facade'; $('modeSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.mode === state.mode)); paintAll();
+  }
+  pickZone(null); mixSound();
+}
+function pickZone(z) { zone = z; photo?.zone(z); renderYard(); }
+function renderYard() {
+  $('yardList').replaceChildren(...places.zones.map((z) => {
+    const b = document.createElement('button'), h = document.createElement('b'), s = document.createElement('span');
+    [h.textContent, s.textContent] = z[lang]; b.append(h, s); b.className = z === zone ? 'on' : ''; b.setAttribute('aria-pressed', z === zone); b.onclick = () => pickZone(z === zone ? null : z); return b;
+  }));
+}
+// звук двора и улицы: по умолчанию выключен, во дворе машины тише, птицы и ветер слышнее; вечером птиц почти нет
+const SOUNDS = '/walk/sound/', MIX = { home: [0.34, 0.22, 0.2], flats: [0.2, 0.12, 0.12], yard: [0.12, 0.5, 0.32] };
+let tracks = null, fade = 0;
+function mixSound() {
+  if (!tracks) return;
+  const on = $('soundBtn').classList.contains('on') && !document.hidden, m = MIX[document.body.dataset.tab] || MIX.home, night = $('lightSeg').querySelector('.on')?.dataset.light === 'night';
+  const want = [m[0], m[1] * (night ? 0.15 : 1), m[2]].map((v) => (on ? v : 0)); clearInterval(fade);
+  if (on) tracks.forEach((a) => a.play().catch(() => {}));
+  fade = setInterval(() => { let busy = false; tracks.forEach((a, i) => { const d = want[i] - a.volume; if (Math.abs(d) > 0.01) { a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(d) * Math.min(Math.abs(d), 0.02))); busy = true; } else if (!want[i]) a.pause(); }); if (!busy) clearInterval(fade); }, 50);
+}
+$('soundBtn').onclick = () => {
+  tracks ??= ['traffic', 'birds', 'wind'].map((n) => { const a = new Audio(`${SOUNDS}${n}.mp3`); a.loop = true; a.volume = 0; return a; });
+  $('soundBtn').setAttribute('aria-pressed', $('soundBtn').classList.toggle('on')); mixSound();
+};
+document.addEventListener('visibilitychange', mixSound);
+$('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); };
+$('panelClose').onclick = () => setTab('home');
+if (project.walk && !$('walkBtn').classList.contains('hidden')) { $('navWalk').href = project.walk; $('navWalk').classList.remove('hidden'); }
 
 // 3D-планировка выбранной квартиры
 let closeDh = null;
@@ -1513,11 +1565,18 @@ if (project.photo) {
     onTurn: (deg, center) => { // подпись под домом: с какой стороны смотрим
       const key = 'side' + Math.round(deg / 90) % 4;
       if (turnInfo !== key) { turnInfo = key; $('turnSide').textContent = t(key); }
-      $('turnBar').style.left = center + 'px'; $('spinBtn').classList.toggle('on', !!photo?.spinning);
+      const f = Math.round(deg / 7.5) % 48; $('strip').querySelectorAll('button').forEach((b) => { const d = Math.abs(b.dataset.view - f), on = Math.min(d, 48 - d) <= 3; if (on !== b.classList.contains('on')) b.classList.toggle('on', on); });
+      $('spinBtn').classList.toggle('on', !!photo?.spinning);
     } });
   if (photo) {
+    places = await fetch(project.photo + 'places.json').then((r) => (r.ok ? r.json() : places)).catch(() => places);
+    $('soundBtn').classList.toggle('hidden', EMBED);
+    $('strip').append(...places.views.map((n, i) => { const b = document.createElement('button'), im = document.createElement('img'); b.dataset.view = n; b.setAttribute('aria-label', `${t('viewN')} ${i + 1}`); im.src = `${project.photo}t/${String(n).padStart(3, '0')}.jpg`; im.alt = ''; b.append(im); b.onclick = () => { pickZone(null); photo.to(n); }; return b; }));
+    $('strip').classList.toggle('hidden', !places.views.length);
+    for (const [tab, list] of [['yard', places.zones], ['gallery', places.gallery]]) $('nav').querySelector(`[data-tab=${tab}]`).classList.toggle('hidden', !list.length);
+    if (typeof project.walkStreet === 'string' && /^\/[\w/?=&-]*$/.test(project.walkStreet)) { $('yardWalk').href = project.walkStreet; $('yardWalk').classList.remove('hidden'); }
     $('viewSeg').classList.toggle('hidden', project.live3d === false);
-    if (photo.night) { $('lightSeg').classList.remove('hidden'); $('lightSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('lightSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); photo.light(b.dataset.light === 'night'); }; }
+    if (photo.night) { $('lightSeg').classList.remove('hidden'); $('lightSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('lightSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); photo.light(b.dataset.light === 'night'); mixSound(); }; }
     $('viewSeg').onclick = (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.view === 'photo'); };
     $('turnL').onclick = () => photo.turn(-3); $('turnR').onclick = () => photo.turn(3);
     $('spinBtn').onclick = () => $('spinBtn').classList.toggle('on', photo.toggleSpin());
@@ -1526,7 +1585,7 @@ if (project.photo) {
     setView(true);
     if (EMBED) photo.toggleSpin(true);
     applyLang();
-    if (isMobile) $('panel').classList.add('collapsed');
+    if (!EMBED) setTab('home');
     await photo.first;                          // дом уже на экране: снимаем заставку
     $('loading').classList.add('done');
     await liveAsked;                            // живое 3D тяжёлое: собираем, только когда его попросят
@@ -1546,7 +1605,7 @@ applySeason();
 applyTime();
 updateEnv();
 applyLang();
-if (isMobile && !photo) $('panel').classList.add('collapsed');
+if (!photo) { document.body.dataset.tab = 'flats'; $('nav').querySelector('[data-tab=home]').classList.add('hidden'); if (isMobile) $('panel').classList.add('collapsed'); }
 $('loading').classList.add('done');
 liveReady = true; awake = performance.now() + 12000; // первые секунды догружаются текстуры
 if (photo && liveWaiting) setView(false);

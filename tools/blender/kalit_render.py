@@ -41,6 +41,7 @@ for o in bpy.data.objects:
             o.visible_transmission = False                       # служебный свет не должен просвечивать через стекло
         if o.name == 'Sun':
             o.data.energy = f('sun', 16)
+            if a.get('sun_soft'): o.data.angle = math.radians(f('sun_soft', .53))   # угловой размер солнца: мягче край тени
             if a.get('sun_dir'):
                 el, az = (math.radians(float(v)) for v in a['sun_dir'].split(','))
                 d = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
@@ -54,6 +55,11 @@ for h in a.get('hide', '').split(','):
         if h and o.name.startswith(h):
             o.hide_render = True
 
+if a.get('near'):                                                # проба: только то, что внутри x0,x1,y0,y1
+    q = [float(v) for v in a['near'].split(',')]; bpy.context.view_layer.update()
+    for o in list(bpy.data.objects):
+        if o.type in ('MESH', 'CURVE', 'EMPTY') and max(o.dimensions[:2]) < 30 and not (q[0] < o.matrix_world.translation.x < q[1] and q[2] < o.matrix_world.translation.y < q[3]): bpy.data.objects.remove(o)
+    bpy.ops.outliner.orphans_purge(do_recursive=True)
 pr = bpy.context.preferences.addons['cycles'].preferences
 pr.compute_device_type = 'OPTIX'; pr.get_devices()
 for d in pr.devices:
@@ -61,7 +67,7 @@ for d in pr.devices:
 print('dev', [d.name for d in pr.devices if d.use])
 sc.render.engine = 'CYCLES'
 cy = sc.cycles
-cy.device = 'GPU'; cy.use_adaptive_sampling = True; cy.adaptive_threshold = f('noise', .01)
+cy.device = 'CPU' if a.get('cpu') == '1' else 'GPU'; cy.use_adaptive_sampling = True; cy.adaptive_threshold = f('noise', .01)
 cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_use_gpu = False
 cy.denoising_prefilter = a.get('prefilter', 'ACCURATE'); cy.denoising_quality = a.get('dq', 'HIGH'); cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
 cy.max_bounces = 12; cy.diffuse_bounces = 8; cy.glossy_bounces = 6; cy.transmission_bounces = 10; cy.transparent_max_bounces = 24
@@ -158,7 +164,7 @@ if a.get('shots'):                                               # фильм: s
             for fc in ac.fcurves:
                 for kp in fc.keyframe_points:
                     kp.interpolation = 'LINEAR'
-        for i in ([0, n - 1] if test else range(n)):
+        for i in ([min(n, int(a['pick'])) - 1] if a.get('pick') else [0, n - 1] if test else range(n)):
             o = '%s/%s_%04d.exr' % (a['dir'], nm, i + 1)
             if os.path.exists(o) or os.path.exists(o[:-3] + 'png') or os.path.exists(o[:-3] + 'jpg'):
                 continue

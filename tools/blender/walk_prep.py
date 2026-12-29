@@ -11,7 +11,7 @@ for i, (x, z, h) in enumerate(N):
     p = os.path.join(src, '%02d.png' % i); q = os.path.join(src, '%02d_d.png' % i)
     if not (os.path.exists(p) and os.path.exists(q)):
         print('нет точки', i); continue
-    im = rd(p, 1); wr(os.path.join(out, '%02d.jpg' % i), im, 1, 88, 2, 1); wr(os.path.join(out, '%02d_s.jpg' % i), cv2.resize(im, (1536, 768), interpolation=cv2.INTER_AREA), 1, 78)
+    im = rd(p, 1); wr(os.path.join(out, '%02d.webp' % i), im, cv2.IMWRITE_WEBP_QUALITY, 86); wr(os.path.join(out, '%02d_s.webp' % i), cv2.resize(im, (1536, 768), interpolation=cv2.INTER_AREA), cv2.IMWRITE_WEBP_QUALITY, 78)
     d = rd(q, cv2.IMREAD_UNCHANGED).astype(np.float32) / 65535
     if d.ndim == 3:
         d = d[..., 0]
@@ -25,10 +25,12 @@ LINK = {                                                              # двер
     'mas': dict(start=[4.8, 6.1, 20], links=[dict(x=6.6, z=5.35, to='hal', at=[2.53, 6.2, 0], label='В прихожую')]),
     'ban': dict(start=[2.6, 4.7, 5], links=[dict(x=3.4, z=5.4, to='hal', at=[.87, 6.2, 0], label='В прихожую')]),
     'hal': dict(start=[1.7, 6.2, 0], links=[dict(x=3.4, z=4.8, r=1.7, to='liv', at=[1.45, 7.8, 0], label='В гостиную'), dict(x=.87, z=7, to='ban', at=[3.4, 4.7, 0], label='В ванную'), dict(x=2.53, z=7, to='mas', at=[5.9, 5.35, 90], label='В спальню'), dict(x=1.7, z=0, to='street', at=[0, -4.4, 180], label='На улицу')]),
-    'street': dict(start=[-11.25, -1.05, -58, 8], links=[dict(x=0, z=-6.6, r=2.2, to='kv', at=[8.4, .75, 180], label='Войти в квартиру')])}
+    'street': dict(start=[-11.25, -1.05, -58, 8], links=[dict(x=0, z=-10.2, r=1.7, to='kv', at=[8.4, .75, 180], label='Подняться в квартиру')])}
 if scene == 'kv':
     LINK['kv']['rooms'] = [dict(name=r['name'], rects=r['rects']) for r in json.load(open('design/plan143/plan.json', encoding='utf-8'))['rooms']]
+if scene == 'street':
+    LINK['street']['rooms'] = [dict(name=n, rects=[[a, b, -12.3, -6.6]]) for n, a, b in (('Цветочный', -12.1, -8.25), ('Кофейня', -8.25, -1.65), ('Лобби', -1.65, 1.65), ('Книжный', 1.65, 4.95), ('Мебельный салон', 4.95, 12.1))] + [dict(name='Улица', rects=[[-99, 99, -6.6, 99]])]
 X = os.path.join('design', 'walk', scene + '.json'); X = json.load(open(X, encoding='utf-8')) if os.path.exists(X) else {}   # прохожие, машины, ветер, карта солнца
-json.dump(dict(**X, mw=MW, **LINK.get(scene, {}), mh=MH, nodes=res, map=json.load(open(wmap))), open(os.path.join(out, 'scene.json'), 'w'))
+json.dump(dict(**X, ext='webp', mw=MW, **LINK.get(scene, {}), mh=MH, nodes=res, map=json.load(open(wmap))), open(os.path.join(out, 'scene.json'), 'w'))
 
 print(scene, len(res), 'точек')

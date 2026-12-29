@@ -24,3 +24,4 @@ Poly Haven (CC0), наши модели из blender_v9 (кроме house_reside
 - BlenderKit, Royalty Free: «European Maple Acer Campreste» (Digi Motion Studio by Viet Luan Tran), «Tree» (Jeronimo Rodriguez). Остальные авторы и лицензии лежат в `blenderkit/*/info.json`. Исходные файлы не раздавать.
 
 - Звуки улицы (дорога 0608, птицы 2457, ветер в кроне 0659, комната 2387, проезд машины 0388, шаги 0514): Joseph Sardin, bigsoundbank.com, CC0.
+- Магазины первого этажа (28.12.2026): 63 модели Poly Haven (CC0) в polyhaven_1k, мебель ABO (CC BY 4.0), поверхности Poly Haven/ambientCG (CC0), люди xoio (в сеть только снимки).

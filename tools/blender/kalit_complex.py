@@ -138,6 +138,7 @@ TR = list({o.data.name: o.data for o in bpy.data.objects if o.name.startswith('T
 def tree(x, y, h, gap=3.4):
     k = (round(x / 6), round(y / 6))
     if abs(x) < 16 and 40 < y < 59: return                           # площадка
+    if a.get('yard', '1') == '1' and (24 < abs(x) < 58 and 39 < y < 57.6 or abs(x) < 15 and 60 < y < 77.6): return   # детская, тренажёры, перголы
     if any((x - u) ** 2 + (y - v) ** 2 < gap * gap for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in TP.get((k[0] + i, k[1] + j), ())): return
     me = TR[RN.randrange(len(TR))]; s = h / TH_[me.name]; w = s * RN.uniform(.85, 1.15); put(me, Matrix.Translation((x, y, 0)) @ Matrix.Rotation(RN.uniform(0, 6.28), 4, 'Z') @ Matrix.Diagonal((w, w, s, 1)), 'OrbTree', True); TP.setdefault(k, []).append((x, y))
 
@@ -196,6 +197,8 @@ slab('Court', -14, 14, 42, 57, .15, RB, .5); [slab('CL', *q, .165, WP) for q in 
 for sx in (-1, 1):
     lawn(*sorted((sx * 17.4, sx * 24.6)), 8.2, 28.3, 1.5); lawn(*sorted((sx * 55.0, sx * 60.4)), 8.2, 28.3, 1.5)
     for y in (11, 17.5, 24.5): tree(sx * 21, y, 6.4); tree(sx * 57.6, y, 7.0)
+
+if a.get('yard', '1') == '1': exec(compile(open(os.path.join(HERE, 'kalit_yard.py'), encoding='utf-8').read(), 'kalit_yard', 'exec'))
 
 # ---- квартал: ряды домов между улицами
 rows = []; ys = sorted(YS + [-6.5])
@@ -280,5 +283,6 @@ if a.get('save'): bpy.ops.wm.save_as_mainfile(filepath=a['save'], compress=False
 for i in ([int(v) for v in a['list'].split(',')] if a.get('list') else range(N)):
     o_ = '%s/orbit_%03d.exr' % (a['dir'], i)
     if os.path.exists(o_) or os.path.exists(o_[:-3] + 'png'): continue
-    co.location = CAM[i]; co.rotation_euler = (Vector((CX, CY, TH)) - co.location).to_track_quat('-Z', 'Y').to_euler()   # кадр 0 — со стороны улицы, дальше против часовой
+    eye, at = [Vector(map(float, q.split(','))) for q in a['cam'].split(';')] if a.get('cam') else (Vector(CAM[i]), Vector((CX, CY, TH)))   # cam=x,y,z;x,y,z — отдельный ракурс
+    co.location = eye; co.rotation_euler = (at - co.location).to_track_quat('-Z', 'Y').to_euler()   # кадр 0 — со стороны улицы, дальше против часовой
     cy.seed = i; sc.render.filepath = o_; t = time.time(); bpy.ops.render.render(write_still=True); print('КАДР', i, round(time.time() - t, 1), 'с', flush=True)

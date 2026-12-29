@@ -15,7 +15,18 @@ def light(ob):
     if gl:                                                           # стёкла не нужны: сквозь них видно то, что за ними
         import bmesh
         b = bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index in gl], context='FACES'); b.to_mesh(me); b.free(); print('стекло снято', ob.name)
-    v, t = tris(me); n = len(t)
+    v, t = tris(me); n = len(t); tw = float(a.get('twig', 0)) / max(ob.matrix_world.to_scale())
+    if tw and ob.name.startswith('PRX_Tree') and ob.data.name.split('.')[0] != 'PRX' and n:   # тонкие веточки сидят внутри оболочки листвы: браузер и так находит их по глубине
+        lb = np.arange(len(v))
+        for _ in range(4000):
+            lo_ = lb[t].min(1); nb = lb.copy(); [np.minimum.at(nb, t[:, i], lo_) for i in range(3)]; nb = nb[nb]
+            if (nb == lb).all(): break
+            lb = nb
+        q_, inv = np.unique(lb[t[:, 0]], return_inverse=True); ar = np.bincount(inv, np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1) / 2); l0 = np.full((len(q_), 3), 1e9); h0 = -l0
+        for i in range(3): np.minimum.at(l0, inv, v[t[:, i]]); np.maximum.at(h0, inv, v[t[:, i]])
+        dm = ar / (math.pi * np.maximum(np.linalg.norm(h0 - l0, axis=1), 1e-6)); keep_ = (dm > tw)[inv]; print('ветки', ob.name, 'частей', len(q_), 'граней', n, '→', int(keep_.sum())); t = t[keep_]
+        if len(t):
+            u_, i_ = np.unique(t, return_inverse=True); v, t = v[u_], i_.reshape(-1, 3); me = bpy.data.meshes.new('tw'); me.from_pydata(v.tolist(), [], t.tolist()); n = len(t)
     if n > KEEP:                                                     # каждый материал сжимаем отдельно и сверяем с оригиналом: не дальше 4 мм
         import bmesh
         from mathutils.bvhtree import BVHTree
@@ -30,7 +41,7 @@ def light(ob):
                 while True:
                     mod.ratio = r_; bpy.context.view_layer.update(); mm = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get())); qv, qt = tris(mm)
                     tr_ = BVHTree.FromPolygons(qv.tolist(), qt.tolist()); far = np.percentile([(tr_.find_nearest(Vector(x))[3] or 0) * sc_ for x in smp], 98) if len(qt) else 9
-                    if far < (float(a.get('ptol', .12)) if ob.name.startswith('PRX_') else float(a.get('tol', .004))) or r_ >= 1 or len(qt) > 90000:
+                    if far < (float(a.get('ptol', .12)) if ob.name.startswith('PRX_') else .012 if ob.name.startswith('Hum') else float(a.get('tol', .004))) or r_ >= 1 or len(qt) > 90000:
                         break
                     r_ = min(1, r_ * 2)
                 pv, pt = qv, qt; bpy.data.objects.remove(tmp)

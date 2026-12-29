@@ -1,0 +1,18 @@
+{
+  "views": [45, 3, 9, 15, 21, 27, 33, 39],
+  "zones": [
+    { "id": "court", "z": 0.2, "turn": 2, "poly": [[-14, 42], [14, 42], [14, 57], [-14, 57]], "ru": ["Спортивная площадка", "28 на 15 м, мягкое покрытие"], "uz": ["Sport maydonchasi", "28 × 15 m, yumshoq qoplama"] },
+    { "id": "yard", "z": 0.2, "turn": -3, "poly": [[-60, 40], [59, 40], [59, 77], [-60, 77]], "ru": ["Зелёный двор", "газоны, деревья, дорожки без машин"], "uz": ["Yashil hovli", "maysazor, daraxtlar, mashinasiz yo‘laklar"] },
+    { "id": "fountain", "z": 0.4, "turn": 2, "circle": [0, -47.5, 10], "ru": ["Фонтан", "20 м в ширину, напротив входа"], "uz": ["Favvora", "kengligi 20 m, kirish ro‘parasida"] },
+    { "id": "park", "z": 0.2, "turn": -3, "poly": [[-59, -75.5], [59, -75.5], [59, -20], [-59, -20]], "ru": ["Сквер", "через дорогу от дома"], "uz": ["Xiyobon", "uy ro‘parasida, yo‘l narigi tomonida"] },
+    { "id": "parking", "z": 0.1, "turn": -2, "poly": [[-61, 31.5], [61, 31.5], [61, 37], [-61, 37]], "ru": ["Парковка", "вдоль двора, у каждого блока"], "uz": ["Avtoturargoh", "hovli bo‘ylab, har bir blok yonida"] }
+  ],
+  "gallery": [
+    { "img": "/renders/fasad.jpg", "ru": "Фасад", "uz": "Fasad" },
+    { "img": "/renders/gostinaya.jpg", "ru": "Гостиная", "uz": "Mehmonxona" },
+    { "img": "/renders/kuhnya.jpg", "ru": "Кухня", "uz": "Oshxona" },
+    { "img": "/renders/spalnya.jpg", "ru": "Спальня", "uz": "Yotoqxona" },
+    { "img": "/renders/vannaya.jpg", "ru": "Ванная", "uz": "Hammom" },
+    { "img": "/renders/prihozhaya.jpg", "ru": "Прихожая", "uz": "Dahliz" }
+  ]
+}

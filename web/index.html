@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{TITLE}}</title>
   <meta name="description" content="{{DESC}}">
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="theme-color" content="#211b17">
   <!-- превью ссылки в Telegram / Instagram / WhatsApp (сервер подставляет данные проекта) -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="{{TITLE}}">
@@ -46,6 +46,24 @@
     <button id="turnR" data-i18n-label="turnRight"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
 
+  <!-- низ экрана: ракурсы и главное меню -->
+  <div class="dock" id="dock">
+    <div class="strip hidden" id="strip"></div>
+    <nav class="nav" id="nav">
+      <button data-tab="home" class="on"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span data-i18n="navHome">Обзор</span></button>
+      <button data-tab="flats"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span data-i18n="navFlats">Подбор</span></button>
+      <button data-tab="yard" class="hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7M12 14a5 5 0 0 1-4.6-7A5 5 0 0 1 16.600 7 5 5 0 0 1 12 14z"/></svg><span data-i18n="navYard">Двор</span></button>
+      <button data-tab="gallery" class="hidden"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg><span data-i18n="navGallery">Галерея</span></button>
+      <a class="hidden" id="navWalk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4.500a1.500 1.500 0 1 0 0 .01M9 21l2-6-2-3 3-4 3 3h3M13 15l2 6"/></svg><span data-i18n="navWalk">Прогулка</span></a>
+    </nav>
+  </div>
+
+  <aside class="yard hidden" id="yard">
+    <h2 data-i18n="yardTitle">Двор и окружение</h2>
+    <div id="yardList"></div>
+    <a class="yard-walk hidden" id="yardWalk" data-i18n="yardWalk">Пройтись по улице</a>
+  </aside>
+
   <header class="topbar">
     <div class="brand">
       <div class="brand-name" id="projectName">…</div>
@@ -77,12 +95,14 @@
       <button class="ue-btn hidden" id="ueBtn" title="Фотореалистичный режим (Unreal Engine)">Фотореализм</button>
       <button class="tool-btn hidden" id="progressBtn" data-i18n="progress">Ход стройки</button>
       <a class="walk-btn hidden" id="walkBtn" data-i18n="walkFlat">Прогулка по квартире</a>
+      <button class="icon-btn hidden" id="soundBtn" data-i18n-label="sound" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
       <button class="icon-btn" id="langBtn">UZ</button>
     </div>
   </header>
 
   <aside class="panel" id="panel">
     <button class="panel-handle" id="panelHandle" aria-label="Фильтры"></button>
+    <div class="panel-head"><h2 data-i18n="navFlats">Подбор</h2><button class="close" id="panelClose" aria-label="Закрыть">✕</button></div>
     <p class="personal hidden" id="personal"></p>
     <div class="stats" id="stats"></div>
 
@@ -162,7 +182,7 @@
     <a class="walk-card hidden" id="walkCard" target="_blank" rel="noopener"><img src="/renders/gostinaya.jpg" alt="" loading="lazy"><span><b data-i18n="walkFlat">Прогулка по квартире</b><small data-i18n="walkNote">Образец отделки, фотокачество</small></span></a>
     <div class="finish hidden" id="finishBox"><div class="label" data-i18n="finish">Отделка</div><div class="finish-list" id="finishList"></div></div>
 
-    <details class="mortgage" open>
+    <details class="mortgage">
       <summary data-i18n="mortgage">Ипотека / рассрочка</summary>
       <div class="m-grid">
         <label><span data-i18n="down">Взнос, %</span><input type="number" id="mDown" min="0" max="90"></label>

@@ -76,7 +76,7 @@ function paint(t, xr) {
   R.getDrawingBufferSize(buf); const e = cam.matrixWorld.elements, pose = [...e, cam.aspect, buf.x, buf.y].map(n => n.toFixed(4)).join(), pics = SC + room.children.length + R4.map(i => U['t' + i].value?.id + ':' + U.wt.value[i].toFixed(3)).join();
   if (pose !== paint.pose) { paint.pose = pose; still = t; } const calm = t - still > 140, A = RT[calm ? 0 : 1], key = calm + pose + pics;
   if (key !== drawn) { drawn = key; const k = calm ? 1 : WEAK ? Math.min(scale / .6, 1) * Math.min(.75, Math.sqrt(4e5 / (buf.x * buf.y))) : scale, w = Math.round(buf.x * k), h = Math.round(buf.y * k); if (A.width !== w || A.height !== h) A.setSize(w, h);
-    film.visible = PPL.group.visible = GRASS.group.visible = false; room.visible = far.visible = true; LEAF.uniforms.NS.value = calm && !TOUCH ? 16 : 7; R.setRenderTarget(A); R.autoClear = true; if (calm || !WEAK) { scene.overrideMaterial = pre; cam.layers.disable(LEAVES); R.render(scene, cam); cam.layers.enable(LEAVES); scene.overrideMaterial = null; R.autoClear = false; } R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); }
+    film.visible = PPL.group.visible = GRASS.group.visible = false; room.visible = far.visible = true; LEAF.uniforms.NS.value = calm && !TOUCH ? 16 : 7; const far5 = U.wt.value.slice(NEAR); if (WEAK && !calm) U.wt.value.fill(0, NEAR); R.setRenderTarget(A); R.autoClear = true; if (calm || !WEAK) { scene.overrideMaterial = pre; cam.layers.disable(LEAVES); R.render(scene, cam); cam.layers.enable(LEAVES); scene.overrideMaterial = null; R.autoClear = false; } R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); far5.forEach((x, i) => U.wt.value[NEAR + i] = x); }
   film.visible = PPL.group.visible = GRASS.group.visible = true; room.visible = far.visible = false; FU.t.value = A.texture; FU.z.value = A.depthTexture; FU.nf.value.set(cam.near, cam.far); const f = .5 / Math.tan(cam.fov * Math.PI / 360); FU.foc.value.set(f / cam.aspect, f); R.render(scene, cam);
 }
 // форма режется на куски 1,25 м: рисуем только то, что в кадре и не за стеной, от ближнего к дальнему
@@ -116,8 +116,8 @@ async function shape(q) {
 // ---------- загрузка: у всех точек лёгкая версия, у ближайших — полная
 const mk = (img, near) => { const t = new T.Texture(img); t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = near ? T.NearestFilter : T.LinearFilter; t.wrapS = T.RepeatWrapping; t.flipY = false; t.premultiplyAlpha = false; t.needsUpdate = true; return t; };
 async function bmp(u, flip) { const b = await (await fetch(D + u)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: flip ? 'flipY' : 'none' }); }
-const id = n => String(n.i).padStart(2, '0'), MAXT = R.capabilities.maxTextureSize;
-async function load(n) { if (n.p) return n.p; const own = NODES; return n.p = Promise.all([bmp(id(n) + '_s.jpg', true), bmp(id(n) + '_d.png', false)]).then(([a, d]) => { if (own !== NODES) return; n.lo = mk(a); n.dep = mk(d, true); R.initTexture(n.lo); R.initTexture(n.dep); n.ok = true; }); }
+const id = n => String(n.i).padStart(2, '0'), MAXT = Math.min(R.capabilities.maxTextureSize, TOUCH ? 5120 : 8192);
+async function load(n) { if (n.p) return n.p; const own = NODES; return n.p = Promise.all([bmp(id(n) + '_s.' + (S.ext || 'jpg'), true), bmp(id(n) + '_d.png', false)]).then(([a, d]) => { if (own !== NODES) return; n.lo = mk(a); n.dep = mk(d, true); R.initTexture(n.lo); R.initTexture(n.dep); n.ok = true; }); }
 // большой снимок уходит в видеокарту полосками, по одной за кадр: без запинок на ходу
 const frame = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
 async function strips(b, alive) {
@@ -129,7 +129,7 @@ async function strips(b, alive) {
   b.close(); return t;
 }
 let busy = 0; const KEEP = TOUCH ? 3 : 6;
-async function full(n) { if (n.hi || n.hq || busy > 1) return; n.hq = true; busy++; try { let b = await bmp(id(n) + '.jpg', true); if (b.width > MAXT) b = await createImageBitmap(b, { resizeWidth: MAXT, resizeHeight: MAXT / 2 }); const t = NODES.includes(n) && await strips(b, () => NODES.includes(n)); if (t) n.hi = t; } finally { busy--; n.hq = false; } }
+async function full(n) { if (n.hi || n.hq || busy > 1) return; n.hq = true; busy++; try { let b = await bmp(id(n) + '.' + (S.ext || 'jpg'), true); if (b.width > MAXT) b = await createImageBitmap(b, { resizeWidth: MAXT, resizeHeight: MAXT / 2 }); const t = NODES.includes(n) && await strips(b, () => NODES.includes(n)); if (t) n.hi = t; } finally { busy--; n.hq = false; } }
 
 // вход без размытия: ждём полный снимок ближайших точек, но не дольше восьми секунд
 const sharp = () => Promise.race([Promise.all([...NODES].filter(n => n.ok).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)).slice(0, 2).map(full)), new Promise(r => setTimeout(r, 8000))]).catch(() => {});

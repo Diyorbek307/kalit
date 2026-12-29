@@ -52,14 +52,21 @@ export async function setupPhoto({ base, apartments, colors, onPick, onHover, on
     const solids = [full(T, 0, top + 1.2)]; if (T.ph) solids.push(full(T.ph, top, top + LV + 0.9));
     layers.set(id, { T, solids, hole: mk('path', m, { fill: '#000' }), g: mk('g', svg, { mask: `url(#pm${id})` }) });
   }
+  const zm = mk('mask', defs, { id: 'pmzone', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 9999, height: 9999 }); mk('rect', zm, { width: 9999, height: 9999, fill: '#fff' }); const zoneHole = mk('path', zm, { fill: '#000' });
   const hull = (P) => { P = P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const h = []; for (const Q of [P, [...P].reverse()]) { const k = h.length; for (const p of Q) { while (h.length > k + 1) { const [a, b] = h.slice(-2); if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; h.pop(); } h.push(p); } h.pop(); } return h; };
   for (const a of list) { const p = mk('path', layers.get(a.tower.id).g); p.dataset.id = a.id; shapes.set(a, p); }
+  const zp = mk('path', svg, { class: 'zone' }); let zone = null;                         // контур площадки во дворе
+  const ringOf = (z) => (z.circle ? Array.from({ length: 48 }, (_, i) => [z.circle[0] + z.circle[2] * Math.cos(TAU * i / 48), z.circle[1] + z.circle[2] * Math.sin(TAU * i / 48)]) : z.poly);
   const box = (id) => { const e = document.getElementById(id); return e && !e.classList.contains('hidden') ? e.getBoundingClientRect() : { width: 0, left: innerWidth, right: 0 }; };
   function fit() { // кадр заполняет экран; дом стоит в месте, свободном от списка и карточки
     const W = innerWidth, H = innerHeight, p = box('panel'), q = box('card');
     const left = p.width < W * 0.6 ? p.right : 0, right = q.width && q.width < W * 0.6 ? q.left : W, c = (left + right) / 2;
     const cover = 2 * Math.max(c, W - c) / o.w, whole = (right - left) / ((o.wide || 0.34) * o.w);  // весь экран по ширине; дом целиком
     const k = Math.max(cover, Math.min(H / o.hgt, whole)), over = H - o.hgt * k;
+    if (zone) { // площадка двора — ближе и по центру
+      const P = ringOf(zone), z = Math.max(cover, k * 1.35), [sx, sy] = cam(((Math.round(target) % o.n) + o.n) % o.n).at([P.reduce((v, q) => v + q[0], 0) / P.length, P.reduce((v, q) => v + q[1], 0) / P.length, zone.z]);
+      return { k: z, x: Math.min(0, Math.max(W - o.w * z, c - sx * z)), y: Math.min(0, Math.max(H - o.hgt * z, H * 0.5 - sy * z)), c };
+    }
     if (sel) { // выбранное помещение — крупнее и посередине свободного места
       const z = Math.max(cover, k * 1.3), q = sel.ring[0][0], T = o.towers[sel.tower.id], [sx, sy] = cam(((Math.round(target) % o.n) + o.n) % o.n).at([(T.cx + q[0]) / 2, (T.cy + q[1]) / 2, (sel.span[0] + sel.span[1]) / 2]);
       return { k: z, x: Math.min(0, Math.max(W - o.w * z, c - sx * z)), y: Math.min(0, Math.max(H - o.hgt * z, H * 0.48 - sy * z)), c };
@@ -76,13 +83,15 @@ export async function setupPhoto({ base, apartments, colors, onPick, onHover, on
     if (cv.width !== Math.round(innerWidth * dpr) || cv.height !== Math.round(innerHeight * dpr)) { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; shown = -1; }
     if (shown !== j) { g.imageSmoothingQuality = 'high'; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.drawImage(pic, f.x, f.y, o.w * f.k, o.hgt * f.k); shown = j;
       const end = f.y + o.hgt * f.k;
-      if (end < innerHeight) { const m = g.createLinearGradient(0, end - 90, 0, end); m.addColorStop(0, 'rgba(244,241,234,0)'); m.addColorStop(1, '#f4f1ea'); g.fillStyle = m; g.fillRect(0, end - 90, innerWidth, 90); g.fillStyle = '#f4f1ea'; g.fillRect(0, end, innerWidth, innerHeight - end); } }
+      // кадр короче экрана: под нижней панелью продолжаем его отражением
+      if (end < innerHeight) { g.save(); g.beginPath(); g.rect(0, end - 1, innerWidth, innerHeight - end + 1); g.clip(); g.translate(0, 2 * end - 1); g.scale(1, -1); g.drawImage(pic, f.x, f.y, o.w * f.k, o.hgt * f.k); g.restore(); } }
     if (onTurn) onTurn((j / o.n) * 360, f.c);
     const c = cam(j);
     svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
     const near = [...layers.values()].sort((a, b) => Math.hypot(b.T.cx - c.p[0], b.T.cy - c.p[1]) - Math.hypot(a.T.cx - c.p[0], a.T.cy - c.p[1])); // от дальнего к ближнему
     const sil = near.map((l) => l.solids.map((S) => 'M' + hull(S.map((v) => { const [x, y] = c.at(v); return [x * f.k + f.x, y * f.k + f.y]; })).map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z').join(''));
     near.forEach((l, q) => { l.hole.setAttribute('d', sil.slice(q + 1).join('')); if (svg.children[q + 1] !== l.g) svg.insertBefore(l.g, svg.children[q + 1]); });
+    drawZone(c, f, near, sil);
     for (const [a, p] of shapes) {
       const [za, zb] = a.span; let d = '';
       for (const s of a.ring) { let run = [];
@@ -99,6 +108,11 @@ export async function setupPhoto({ base, apartments, colors, onPick, onHover, on
       p.style.setProperty('--c', colors[a.status]);
       p.setAttribute('class', (a === sel ? 'sel ' : '') + (a === hover ? 'hov ' : '') + (status && ok ? 'st ' : '') + (ok ? '' : 'no'));
     }
+  }
+  function drawZone(c, f, near, sil) {
+    if (!zone) { zp.setAttribute('d', ''); return; }
+    zp.setAttribute('d', 'M' + ringOf(zone).map(([x, y]) => { const [u, v] = c.at([x, y, zone.z]); return (u * f.k + f.x).toFixed(1) + ' ' + (v * f.k + f.y).toFixed(1); }).join('L') + 'Z');
+    svg.append(zp); zp.setAttribute('mask', 'url(#pmzone)'); zoneHole.setAttribute('d', sil.join('')); // за домом контур не виден
   }
   const tick = () => {
     const d = target - pos, f = fit(), off = view ? Math.abs(f.x - view.x) + Math.abs(f.y - view.y) + Math.abs(f.k - view.k) * o.w : 0;
@@ -165,6 +179,10 @@ export async function setupPhoto({ base, apartments, colors, onPick, onHover, on
       spin(false); go();
     },
     paint(mode, sl) { status = mode === 'status'; slice = sl; if (on) draw(); },
+    zone(z) { // площадка: поворачиваем дом так, чтобы она была перед нами
+      zone = z; if (z) { const P = ringOf(z), x = P.reduce((v, q) => v + q[0], 0) / P.length, y = P.reduce((v, q) => v + q[1], 0) / P.length; this.to(Math.atan2(x - o.cx, o.cy - y) / TAU * o.n + (z.turn || 0)); } spin(false); go();
+    },
+    to(i) { spin(false); const d = ((i - target) % o.n + o.n * 1.5) % o.n - o.n / 2; target = Math.round(target + d); go(); },
     turn(d) { spin(false); target = Math.round(target) + d; go(); },
     toggleSpin(v = !timer) { spin(v); return v; },
     get spinning() { return !!timer; },
