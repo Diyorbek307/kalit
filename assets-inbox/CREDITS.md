@@ -25,3 +25,6 @@ Poly Haven (CC0), наши модели из blender_v9 (кроме house_reside
 
 - Звуки улицы (дорога 0608, птицы 2457, ветер в кроне 0659, комната 2387, проезд машины 0388, шаги 0514): Joseph Sardin, bigsoundbank.com, CC0.
 - Магазины первого этажа (28.12.2026): 63 модели Poly Haven (CC0) в polyhaven_1k, мебель ABO (CC BY 4.0), поверхности Poly Haven/ambientCG (CC0), люди xoio (в сеть только снимки).
+
+## Природа двора (29.12.2026)
+Poly Haven, CC0: деревья tree_small_02, jacaranda_tree, island_tree_02; кусты searsia_lucida, shrub_02; цветы flower_gazania, periwinkle_plant, celandine_01; трава grass_bermuda_01; поверхности playground_sand, rubberized_track, wood_floor_deck, precast_stone_paving, yellow_flower_mulch. Лежат в assets-inbox/polyhaven_nature, собираются скриптом tools/blender/kalit_nature.py.

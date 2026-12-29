@@ -56,6 +56,20 @@ for b in sorted(NB, key=lambda b: b['h']):
     bpy.context.view_layer.update(); SRC_.append({'me': join(b['o'], (0, 0, 0)), 'hx': (b['x'][1] - b['x'][0]) / 2, 'hy': (b['y'][1] - b['y'][0]) / 2, 'h': b['h']})
 for b in NB:
     for o in b['o']: bpy.data.objects.remove(o)
+TINT = {}                                                            # стены соседей: у каждого дома свой цвет
+def tinted(m):
+    if m is None or m.name.split('.')[0] not in ('brick', 'concr', 'dark_f', 'lime_dark', 'lime'): return m
+    if m.name not in TINT:
+        q = m.copy(); t = q.node_tree; TINT[m.name] = q
+        for b in [n for n in t.nodes if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].is_linked]:
+            i = b.inputs['Base Color']; oi, cr, mx = (t.nodes.new('ShaderNode' + k) for k in ('ObjectInfo', 'ValToRGB', 'MixRGB')); cr.color_ramp.interpolation = 'CONSTANT'; C_ = [(1.25, 1.18, 1.05), (.95, .70, .52), (1.5, 1.45, 1.36), (.80, .82, .86), (1.15, .92, .70), (.62, .52, .45), (1.35, 1.22, 1.0), (1.0, 1.0, 1.0)]; C_ = [tuple(v * 2.6 for v in c) for c in C_] if m.name.startswith('dark_f') else C_   # чёрных домов в городе почти не бывает
+            while len(cr.color_ramp.elements) < len(C_): cr.color_ramp.elements.new(.5)
+            for j, c in enumerate(C_): e = cr.color_ramp.elements[j]; e.position = j / len(C_); e.color = (*c, 1)
+            mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; t.links.new(oi.outputs['Random'], cr.inputs[0]); t.links.new(i.links[0].from_socket, mx.inputs[1]); t.links.new(cr.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], i)
+    return TINT[m.name]
+if a.get('yard', '1') == '1':
+    for s in SRC_:
+        for i in range(len(s['me'].materials)): s['me'].materials[i] = tinted(s['me'].materials[i])
 [setattr(s['me'], 'use_fake_user', True) for s in SRC_]; bpy.data.orphans_purge(do_recursive=True)
 print('видов домов', len(SRC_), [(round(s['h']), len(s['me'].polygons) // 1000) for s in SRC_], round(time.time() - T0), 'с', flush=True)
 
@@ -109,7 +123,7 @@ def flat(nm, col, rough=.9):
     m = bpy.data.materials.new(nm); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; return m
 
 
-GR = ground('OrbGrass', 'leafy_grass_diff_1k.jpg', 3.0, (.27, .46, .20)); FAR = ground('OrbFar', 'leafy_grass_diff_1k.jpg', 9.0, (.30, .42, .22), (.55, 1.15)); AS = bpy.data.materials['asphalt']; CU = bpy.data.materials['curb']; PV = bpy.data.materials['pave']; WP = flat('OrbLine', (.72, .72, .70)); WA = flat('OrbWater', (.02, .06, .07), .04)
+GR = ground('OrbGrass', 'leafy_grass_diff_1k.jpg', 3.0, (.34, .52, .24)); FAR = ground('OrbFar', 'leafy_grass_diff_1k.jpg', 9.0, (.30, .42, .22), (.55, 1.15)); AS = bpy.data.materials['asphalt']; CU = bpy.data.materials['curb']; PV = bpy.data.materials['pave']; WP = flat('OrbLine', (.72, .72, .70)); WA = flat('OrbWater', (.02, .06, .07), .04)
 for o in bpy.data.objects:
     if o.name.split('.')[0] == 'Ground': o.data.materials.clear(); o.data.materials.append(FAR); o.scale = (6, 6, 1)
 
@@ -125,6 +139,7 @@ def slab(nm, x0, x1, y0, y1, z, mat, r=0.0):
 
 
 def lawn(x0, x1, y0, y1, r=3.0):
+    LAWNS.append((x0, x1, y0, y1, r))
     slab('Curb', x0 - .18, x1 + .18, y0 - .18, y1 + .18, .10, CU, r + .2); slab('Lawn', x0, x1, y0, y1, .13, GR, r)
 
 
@@ -132,7 +147,18 @@ def ring(cx, cy_, r0, r1, z, mat, n=72):
     v = [(cx + r_ * math.cos(2 * math.pi * i / n), cy_ + r_ * math.sin(2 * math.pi * i / n), z) for r_ in (r0, r1) for i in range(n)]; me = bpy.data.meshes.new('Ring'); me.from_pydata(v, [], [[i, (i + 1) % n, n + (i + 1) % n, n + i][::-1] for i in range(n)]); me.materials.append(mat); LAY.objects.link(bpy.data.objects.new('Ring', me))
 
 
-TR = list({o.data.name: o.data for o in bpy.data.objects if o.name.startswith('Tree6_') and o.type == 'MESH'}.values()); TH_ = {m.name: max(v.co.z for v in m.vertices) for m in TR}; TP = {}; HOUSES = list(OURS); STR = []
+TR = list({o.data.name: o.data for o in bpy.data.objects if o.name.startswith('Tree6_') and o.type == 'MESH'}.values()); TH_ = {m.name: max(v.co.z for v in m.vertices) for m in TR}; TP = {}; NT = {}; LAWNS = []
+LIB = a.get('nature', 'C:/Users/USER/Documents/Kalit Blender/live/kalit_nature.blend')
+if a.get('yard', '1') == '1' and os.path.exists(LIB):                # живые деревья, кусты, цветы и трава из kalit_nature.py
+    with bpy.data.libraries.load(LIB, link=False) as (s_, d_): d_.meshes = [m for m in s_.meshes if m.startswith('NT_')]
+    NT = {m.name: m for m in d_.meshes}
+    for m in {q for t_ in TR for q in t_.materials if q and 'leaf' in q.name}:      # старым клёнам — живая зелень вместо пыльной, у каждого свой оттенок
+        t = m.node_tree
+        for b in [n for n in t.nodes if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].is_linked]:
+            i = b.inputs['Base Color']; hs, oi, mr = (t.nodes.new('ShaderNode' + k) for k in ('HueSaturation', 'ObjectInfo', 'MapRange')); hs.inputs['Hue'].default_value, hs.inputs['Saturation'].default_value = .525, 1.25; mr.inputs[3].default_value, mr.inputs[4].default_value = .5, .82; t.links.new(oi.outputs['Random'], mr.inputs[0]); t.links.new(mr.outputs[0], hs.inputs['Value']); t.links.new(i.links[0].from_socket, hs.inputs['Color']); t.links.new(hs.outputs[0], i)
+    TR = TR * 2 + [NT['NT_tree_small']] * 5 + [NT['NT_tree_jaca']] * 2 + [NT['NT_tree_olive']]
+    TH_.update({m.name: max(v.co.z for v in m.vertices) for m in NT.values() if 'tree' in m.name or 'shrub' in m.name})
+HOUSES = list(OURS); STR = []
 
 
 def tree(x, y, h, gap=3.4):
@@ -140,7 +166,7 @@ def tree(x, y, h, gap=3.4):
     if abs(x) < 16 and 40 < y < 59: return                           # площадка
     if a.get('yard', '1') == '1' and (24 < abs(x) < 58 and 39 < y < 57.6 or abs(x) < 15 and 60 < y < 77.6): return   # детская, тренажёры, перголы
     if any((x - u) ** 2 + (y - v) ** 2 < gap * gap for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in TP.get((k[0] + i, k[1] + j), ())): return
-    me = TR[RN.randrange(len(TR))]; s = h / TH_[me.name]; w = s * RN.uniform(.85, 1.15); put(me, Matrix.Translation((x, y, 0)) @ Matrix.Rotation(RN.uniform(0, 6.28), 4, 'Z') @ Matrix.Diagonal((w, w, s, 1)), 'OrbTree', True); TP.setdefault(k, []).append((x, y))
+    me = TR[RN.randrange(len(TR))]; h = min(h, 5.2) if 'olive' in me.name else h * 1.25 if 'jaca' in me.name else h; s = h / TH_[me.name]; w = s * RN.uniform(.85, 1.15); put(me, Matrix.Translation((x, y, 0)) @ Matrix.Rotation(RN.uniform(0, 6.28), 4, 'Z') @ Matrix.Diagonal((w, w, s, 1)), 'OrbTree', True); TP.setdefault(k, []).append((x, y))
 
 
 # ---- машины: каждая одной сеткой
@@ -152,7 +178,16 @@ for k in 'CarA CarB CarC CarD CarE CarH Park0 Park1 Park2 Park3 Park4 Park5 Park
     CARS.append((join(q, ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2])), fwd))
 
 
-def car(x, y, ang, z=.02): me, _ = CARS[RN.randrange(len(CARS))]; put(me, Matrix.Translation((x, y, z)) @ Matrix.Rotation(ang, 4, 'Z'), 'OrbCar')
+if a.get('yard', '1') == '1':                                         # белые и серебристые кузова перекрашены: у каждой машины свой цвет
+    for m in {m for me, _ in CARS for m in me.materials if m and m.name.startswith(('paint_white', 'paint_silver', 'paint_black'))}:
+        t = m.node_tree; b = [n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'][0]; oi, cr = t.nodes.new('ShaderNodeObjectInfo'), t.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.interpolation = 'CONSTANT'; C_ = [(.74, .74, .72), (.30, .31, .32), (.03, .03, .035), (.05, .09, .17), (.36, .34, .30), (.20, .03, .03), (.55, .56, .57), (.09, .12, .10)]
+        while len(cr.color_ramp.elements) < len(C_): cr.color_ramp.elements.new(.5)
+        for j, c in enumerate(C_): e = cr.color_ramp.elements[j]; e.position = j / len(C_); e.color = (*c, 1)
+        t.links.new(oi.outputs['Random'], cr.inputs[0]); t.links.new(cr.outputs[0], b.inputs['Base Color'])
+
+
+def car(x, y, ang, z=.02):
+    x, y, ang = x + RN.uniform(-.14, .14), y + RN.uniform(-.16, .16), ang + math.radians(RN.uniform(-2.2, 2.2)); me, _ = CARS[RN.randrange(len(CARS))]; put(me, Matrix.Translation((x, y, z)) @ Matrix.Rotation(ang, 4, 'Z'), 'OrbCar')
 
 
 # ---- улицы: главная вдоль x, поперечные вдоль y, параллельные через два ряда домов
@@ -250,6 +285,11 @@ for j in range(nr - 1):
     for i in range(n): F_.append([j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i])
 me = bpy.data.meshes.new('Hills'); me.from_pydata(V, [], F_); me.materials.append(MT); me.polygons.foreach_set('use_smooth', [True] * len(F_)); put(me, Matrix(), 'Hills')
 
+if not NIGHT and a.get('yard', '1') == '1':                          # днём люстры почти везде выключены
+    m = bpy.data.materials.get('in_lamp')
+    for e in [q for q in m.node_tree.nodes if q.type == 'EMISSION'] if m else []:
+        t = m.node_tree; g, dv, fl_, wn, gt = (t.nodes.new('ShaderNode' + k) for k in ('NewGeometry', 'VectorMath', 'VectorMath', 'TexWhiteNoise', 'Math')); dv.operation = 'DIVIDE'; dv.inputs[1].default_value = (3.3, 3.3, 3.3); fl_.operation = 'FLOOR'; gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = .93
+        t.links.new(g.outputs['Position'], dv.inputs[0]); t.links.new(dv.outputs[0], fl_.inputs[0]); t.links.new(fl_.outputs[0], wn.inputs[0]); t.links.new(wn.outputs['Value'], gt.inputs[0]); t.links.new(gt.outputs[0], e.inputs[1])
 if NIGHT:                                                            # вечер: в части комнат горит свет, витрины и фонари ярче
     for m in bpy.data.materials:
         nm = m.name.split('.')[0]
@@ -283,6 +323,7 @@ if a.get('save'): bpy.ops.wm.save_as_mainfile(filepath=a['save'], compress=False
 for i in ([int(v) for v in a['list'].split(',')] if a.get('list') else range(N)):
     o_ = '%s/orbit_%03d.exr' % (a['dir'], i)
     if os.path.exists(o_) or os.path.exists(o_[:-3] + 'png'): continue
-    eye, at = [Vector(map(float, q.split(','))) for q in a['cam'].split(';')] if a.get('cam') else (Vector(CAM[i]), Vector((CX, CY, TH)))   # cam=x,y,z;x,y,z — отдельный ракурс
+    V_ = a['cam'].split('/')[i % len(a['cam'].split('/'))].split(';') if a.get('cam') else None; cd.lens = float(V_[2]) if V_ and len(V_) > 2 else LENS
+    eye, at = [Vector(map(float, q.split(','))) for q in V_[:2]] if V_ else (Vector(CAM[i]), Vector((CX, CY, TH)))   # cam=глаз;цель;объектив/следующий… — отдельные ракурсы
     co.location = eye; co.rotation_euler = (at - co.location).to_track_quat('-Z', 'Y').to_euler()   # кадр 0 — со стороны улицы, дальше против часовой
     cy.seed = i; sc.render.filepath = o_; t = time.time(); bpy.ops.render.render(write_still=True); print('КАДР', i, round(time.time() - t, 1), 'с', flush=True)
