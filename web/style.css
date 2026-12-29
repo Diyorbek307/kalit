@@ -341,13 +341,14 @@ body[data-tab] .panel { bottom: 100px; }
 body:not(.photo-on) .strip, body.embed .dock, body[data-tab=flats] .strip, body[data-tab=yard] .strip { display: none; }
 body.photo-on .turn { left: auto; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); transform: none; }
 body.photo-on .slice, body.photo-on #modeSeg { display: none; }
-.yard { position: fixed; left: 12px; top: 88px; width: 320px; padding: 18px; border-radius: var(--radius); box-shadow: var(--lift); z-index: 3; display: grid; gap: 12px; }
-#yardList { display: grid; gap: 4px; }
+.yard { position: fixed; left: 12px; top: 88px; width: 320px; padding: 18px; border-radius: var(--radius); box-shadow: var(--lift); z-index: 3; display: grid; gap: 12px; max-height: calc(100dvh - 188px); grid-template-rows: auto minmax(0, 1fr) auto; }
+#yardList { display: grid; gap: 4px; overflow-y: auto; scrollbar-width: thin; }
 #yardList button { display: grid; gap: 3px; text-align: left; border: 0; border-radius: 11px; padding: 12px 14px; background: none; color: var(--text); transition: background .2s, color .2s; }
 #yardList b { font-size: 16px; font-weight: 600; } #yardList span { font-size: 13px; color: var(--muted); }
 @media (hover: hover) { #yardList button:not(.on):hover { background: var(--well-hi); } }
 #yardList button.on { background: var(--on); color: var(--ink); } #yardList button.on span { color: #6a563f; }
 .yard-walk { display: grid; place-items: center; min-height: 46px; border-radius: 12px; background: var(--well-hi); color: var(--text); text-decoration: none; font-weight: 600; }
+@media (max-height: 860px) and (min-width: 761px) { .yard { padding: 14px; gap: 8px; } #yardList button { padding: 7px 12px; gap: 1px; } #yardList b { font-size: 15px; } }
 .photo path.zone { fill: rgba(227, 200, 157, .16); stroke: #ffe3b0; stroke-width: 3; stroke-linejoin: round; pointer-events: none; filter: drop-shadow(0 0 7px rgba(255, 214, 140, .85)); }
 .photo path.st { fill: color-mix(in srgb, var(--c) 26%, transparent); stroke: color-mix(in srgb, var(--c) 62%, transparent); }
 .photo path.sel { fill: color-mix(in srgb, #ffd98f 42%, transparent); stroke: #fff; stroke-width: 2.5; }
@@ -361,7 +362,7 @@ body.photo-on .slice, body.photo-on #modeSeg { display: none; }
   .strip button { flex: none; width: 72px; height: 48px; }
   body[data-tab] .panel { bottom: calc(66px + env(safe-area-inset-bottom)); height: 46%; z-index: 5; }
   .panel.collapsed { transform: translateY(calc(100% - 78px)); }
-  .yard { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 14px; gap: 8px; }
+  .yard { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 14px; gap: 8px; max-height: none; grid-template-rows: none; }
   .yard h2, .yard-walk { display: none; }
   #yardList { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -6px; } #yardList button { flex: none; width: 178px; padding: 10px 12px; } #yardList b { font-size: 15px; }
   body[data-tab=yard] .strip { display: none; }

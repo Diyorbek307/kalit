@@ -8,6 +8,8 @@ export async function setupPhoto({ base, apartments, colors, onPick, onHover, on
   const o = await fetch(base + 'orbit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!o) return null;
   const tall = o.p && innerHeight > innerWidth * 1.15; if (tall) Object.assign(o, o.p); // телефон: свои вертикальные кадры
+  // телефон повернули — нужен другой набор кадров; пока человек пишет в форме, не трогаем
+  if (o.p) screen.orientation?.addEventListener('change', () => setTimeout(() => { if (innerHeight > innerWidth * 1.15 !== !!tall && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) location.reload(); }, 300));
   const list = apartments.filter((a) => o.towers[a.tower.id] && (a.kind !== 'ph' || o.towers[a.tower.id].ph));
   const el = document.createElement('div'); el.className = 'photo hidden';
   el.innerHTML = '<canvas></canvas><svg><defs></defs></svg><div class="photo-load"></div>';
