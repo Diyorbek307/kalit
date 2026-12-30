@@ -30,7 +30,7 @@ if scene == 'kv':
     LINK['kv']['rooms'] = [dict(name=r['name'], rects=r['rects']) for r in json.load(open('design/plan143/plan.json', encoding='utf-8'))['rooms']]
 if scene == 'street':
     LINK['street']['rooms'] = [dict(name=n, rects=[[a, b, -12.3, -6.6]]) for n, a, b in (('Цветочный', -12.1, -8.25), ('Кофейня', -8.25, -1.65), ('Лобби', -1.65, 1.65), ('Книжный', 1.65, 4.95), ('Мебельный салон', 4.95, 12.1))] + [dict(name='Улица', rects=[[-99, 99, -6.6, 99]])]
-X = os.path.join('design', 'walk', scene + '.json'); X = json.load(open(X, encoding='utf-8')) if os.path.exists(X) else {}   # прохожие, машины, ветер, карта солнца
+X = os.path.join('design', 'walk', scene + '.json'); X = json.load(open(X, encoding='utf-8')) if os.path.exists(X) else {}; X = {k: v for k, v in X.items() if k not in ('ext', 'mw', 'mh', 'nodes', 'map', 'start', 'links', 'rooms')}   # прохожие, машины, ветер, карта солнца
 json.dump(dict(**X, ext='webp', mw=MW, **LINK.get(scene, {}), mh=MH, nodes=res, map=json.load(open(wmap))), open(os.path.join(out, 'scene.json'), 'w'))
 
 print(scene, len(res), 'точек')

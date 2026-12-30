@@ -14,7 +14,7 @@ acc = [np.zeros((len(p[2]), 4)) for p in P]
 for n in nodes:
     c = np.array([n['x'], n['h'], n['z']]); who = [i for i, p in enumerate(P) if np.hypot(*(p[1][[0, 2], 3] - c[[0, 2]])) < 11]
     if not who: continue
-    im = (cv2.imread(f'{D}/{n["i"]:02d}.jpg')[..., ::-1] / 255.) ** 2.2; z = cv2.imread(f'{D}/{n["i"]:02d}_d.png', -1); z = z[..., 2].astype(np.float32) * 256 + z[..., 1]; H, W = z.shape; h, w = im.shape[:2]
+    im = (cv2.imread(f'{D}/{n["i"]:02d}.webp')[..., ::-1] / 255.) ** 2.2; z = cv2.imread(f'{D}/{n["i"]:02d}_d.png', -1); z = z[..., 2].astype(np.float32) * 256 + z[..., 1]; H, W = z.shape; h, w = im.shape[:2]
     for i in who:
         r = P[i][2] - c; l = np.linalg.norm(r, axis=1); r = r / l[:, None]; u = np.arctan2(r[:, 0], -r[:, 2]) / 2 / np.pi + .5; v = .5 - np.arcsin(r[:, 1]) / np.pi
         m = .25 / np.maximum(z[np.clip((v * H).astype(int), 0, H - 1), (u * W).astype(int) % W] / 65535, .25 / 60); ok = np.abs(l - m) < .02 + .008 * l
