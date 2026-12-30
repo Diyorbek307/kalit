@@ -50,6 +50,13 @@ for o in bpy.data.objects:
             o.data.energy = f('spots', 22)
         elif o.name == 'KitchenLED':
             o.data.energy = f('led', 9)
+for q in filter(None, a.get('fill', '').split(';')):              # мягкий свет от потолка в тёмной комнате: fill=x0,x1,z0,z1,мощность;…
+    x0, x1, z0, z1, e = map(float, q.split(',')); d = bpy.data.lights.new('Fill', 'AREA'); d.energy, d.color, d.shape, d.size, d.size_y = e, (1, .94, .86), 'RECTANGLE', x1 - x0, z1 - z0
+    o = bpy.data.objects.new('Fill', d); o.location = ((x0 + x1) / 2, -(z0 + z1) / 2, 2.72); sc.collection.objects.link(o); o.visible_camera = o.visible_glossy = o.visible_transmission = False
+for q in filter(None, a.get('dim', '').split(',')):               # убавить свет группы ламп и сделать его белее: dim=имя:доля,…
+    n, v = q.split(':')
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT' and o.name.startswith(n): o.data.energy *= float(v); o.data.color = [z + (1 - z) * .35 for z in o.data.color]
 for h in a.get('hide', '').split(','):
     for o in bpy.data.objects:
         if h and o.name.startswith(h):
