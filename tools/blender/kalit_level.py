@@ -16,7 +16,7 @@ G = {**{k: (CREAM, .60, .7, 1.0) for k in ('wall6', 'wallk', 'wallm', 'trim6', '
      'trav6': ('#B5A691', .35, .75, .94), 'plank': ('#76573A', .62, .7, .85), 'floorw': ('#5A3F2E', .35, .8, .82), 'rug6': ('#C9BEAE', .62, .4, 1.0), 'jute': ('#B9A98F', .35, .7, .95),
      'wood6': ('#574330', .78, .6, .60), 'woodt': ('#5E4231', .70, .8, .62), 'oakv': ('#5C4132', .50, .8, .84), 'wal': ('#5C4132', .45, .85, .88), 'wal_p': ('#5C4132', .45, .85, .88),
      'drape6': ('#A79B8A', .70, .5, 1.0), 'boucle6': ('#DDD2C2', .45, .6, .97), 'suede': ('#CBBEA6', .45, .6, 1.0)}
-if a.get('only'): G = {k: v for k, v in {**G, 'sh_viola': G['viola6'], 'sh_parquet': ('#80634A', .40, .60, .84)}.items() if k in a['only'].split(',')}      # only=sh_viola: перекрасить названное и больше ничего не трогать
+if a.get('only'): G = {k: v for k, v in {**G, 'sh_viola': G['viola6'], 'sh_parquet': ('#80634A', .40, .60, .84), 'sh_oak': ('#9C8468', .40, .55, .90)}.items() if k in a['only'].split(',')}      # only=sh_viola: перекрасить названное и больше ничего не трогать
 hit = []
 for m in bpy.data.materials:
     q = G.get(m.name.split('.')[0])
