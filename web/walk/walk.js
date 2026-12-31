@@ -49,7 +49,7 @@ float hit(sampler2D t,highp sampler2D d,vec3 c,vec3 v,float s0,float L,out vec3 
 float g=0.;vec2 u=vec2(0.);for(int i=0;i<=NS;i++){s=s0+st*float(i);AT(s)
 if(g>0.&&g<st*1.25+.03&&(pr>-.5||g<.03)){float A=ps,B=s;if(pr>-.5)for(int k=0;k<4;k++){float M=(A+B)*.5;AT(M)if(g>0.)B=M;else A=M;}AT(B)if(abs(g)<.05){s=B;col=textureLod(t,vec2(u.x,1.-u.y),0.).rgb;return 1.;}AT(s)}
 if(g<=0.){seen=true;pr=0.;}else pr=-1.;ps=s;}return seen?0.:-1.;}
-void main(){vec3 v=w-cameraPosition;float s0=length(v);v/=s0;float L=w.y>2.1?1.5:.7,n=0.,k=0.,S=0.;vec3 C=vec3(0.),q;float s;
+void main(){vec3 v=w-cameraPosition;float s0=length(v);v/=s0;float L=w.y>2.1?4.5:.7,n=0.,k=0.,S=0.;vec3 C=vec3(0.),q;float s;
 ${[0, 1, 2].map(i => `if(wt[${i}]>0.${i === 2 ? '&&n<=0.' : i === 1 ? '&&(NS>9||n<=0.)' : ''}){float h=hit(t${i},d${i},c[${i}],v,s0,L,q,s);if(h>=0.){n+=wt[${i}];if(h>0.){k+=wt[${i}];C+=q*wt[${i}];S+=s*wt[${i}];}}}`).join('')}
 if(n<=0.||k<n*.5)discard;o=vec4(C/k,1.);vec4 e=viewMatrix*vec4(cameraPosition+v*(S/k),1.);float y=max(-e.z,nf.x);gl_FragDepth=clamp((nf.y+nf.x)/(nf.y-nf.x)*.5+.5-nf.y*nf.x/((nf.y-nf.x)*y),0.,1.);}` });
 const LEAVES = 5;   // свой слой: в предварительный проход глубины листва не идёт
@@ -76,7 +76,7 @@ function paint(t, xr) {
   R.getDrawingBufferSize(buf); const e = cam.matrixWorld.elements, pose = [...e, cam.aspect, buf.x, buf.y].map(n => n.toFixed(4)).join(), pics = SC + room.children.length + R4.map(i => U['t' + i].value?.id + ':' + U.wt.value[i].toFixed(3)).join();
   if (pose !== paint.pose) { paint.pose = pose; still = t; } const calm = t - still > 140, A = RT[calm ? 0 : 1], key = calm + pose + pics;
   if (key !== drawn) { drawn = key; const k = calm ? 1 : WEAK ? Math.min(scale / .6, 1) * Math.min(.75, Math.sqrt(4e5 / (buf.x * buf.y))) : scale, w = Math.round(buf.x * k), h = Math.round(buf.y * k); if (A.width !== w || A.height !== h) A.setSize(w, h);
-    film.visible = PPL.group.visible = GRASS.group.visible = false; room.visible = far.visible = true; LEAF.uniforms.NS.value = calm && !TOUCH ? 16 : 7; const far5 = U.wt.value.slice(NEAR); if (WEAK && !calm) U.wt.value.fill(0, NEAR); R.setRenderTarget(A); R.autoClear = true; if (calm || !WEAK) { scene.overrideMaterial = pre; cam.layers.disable(LEAVES); R.render(scene, cam); cam.layers.enable(LEAVES); scene.overrideMaterial = null; R.autoClear = false; } R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); far5.forEach((x, i) => U.wt.value[NEAR + i] = x); }
+    film.visible = PPL.group.visible = GRASS.group.visible = false; room.visible = far.visible = true; LEAF.uniforms.NS.value = calm ? (TOUCH ? 16 : 28) : 8;   /* крона дерева толще четырёх метров: короткий луч не доставал до листьев, и сквозь неё светил фасад */ const far5 = U.wt.value.slice(NEAR); if (WEAK && !calm) U.wt.value.fill(0, NEAR); R.setRenderTarget(A); R.autoClear = true; if (calm || !WEAK) { scene.overrideMaterial = pre; cam.layers.disable(LEAVES); R.render(scene, cam); cam.layers.enable(LEAVES); scene.overrideMaterial = null; R.autoClear = false; } R.render(scene, cam); R.autoClear = true; R.setRenderTarget(null); far5.forEach((x, i) => U.wt.value[NEAR + i] = x); }
   film.visible = PPL.group.visible = GRASS.group.visible = true; room.visible = far.visible = false; FU.t.value = A.texture; FU.z.value = A.depthTexture; FU.nf.value.set(cam.near, cam.far); const f = .5 / Math.tan(cam.fov * Math.PI / 360); FU.foc.value.set(f / cam.aspect, f); R.render(scene, cam);
 }
 // форма режется на куски 1,25 м: рисуем только то, что в кадре и не за стеной, от ближнего к дальнему

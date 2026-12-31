@@ -1056,7 +1056,7 @@ function openCard(a) {
   $('cPlan').innerHTML = planSvg({ rooms: a.rooms, w: a.slot.w, d: a.slot.d, kind: a.kind }, t);
   $('view3dBtn').classList.toggle('hidden', a.kind !== 'apt');
   if (project.walk) { // у магазина ведём сразу внутрь образца магазина, у жилья — в квартиру
-    const st = a.kind === 'shop' && project.walkStreet, k = (a.num - 1) % 4; $('walkCard').href = st ? `${st}${st.includes('?') ? '&' : '?'}at=${[-9.9, -3.3, 3.3, 9.9][k]},${project.shopInside ? '-7.2' : '-3.6'},0,-4` : project.walk;   // пока магазины внутри не сняты, ведём к витринам
+    const st = a.kind === 'shop' && project.walkStreet, k = (a.num - 1) % 4; $('walkCard').href = st ? `${st}${st.includes('?') ? '&' : '?'}at=${(project.shopInside ? ['-11.25,-8.15', '-4.95,-7.95', '3.25,-7.35', '8.15,-7.65'] : ['-9.9,-3.6', '-3.3,-3.6', '3.3,-3.6', '9.9,-3.6'])[k]},0,-4` : project.walk;   // входим там, откуда снята обложка
     $('walkCard').querySelector('img').src = st ? (project.shopInside ? `/renders/shop${k + 1}.jpg` : '/renders/fasad.jpg?v=2') : '/renders/gostinaya.jpg?v=2';
     $('walkCard').querySelector('b').textContent = t(st ? (project.shopInside ? 'walkShop' : 'walkFront') : 'walkFlat'); $('walkCard').querySelector('small').textContent = t(st ? (project.shopInside ? 'walkShopNote' : 'walkFrontNote') : 'walkNote');
   }

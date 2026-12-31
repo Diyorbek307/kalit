@@ -337,5 +337,6 @@
   "walk": "/walk/?scene=kv",
   "photo": "/photo/",
   "walkStreet": "/walk/?scene=street",
+  "shopInside": true,
   "live3d": false
 }
